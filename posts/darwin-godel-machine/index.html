@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A guided reading of the Darwin Gödel Machine: self-modifying code, empirical validation, open-ended archive search, and transferable agent improvements.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents">
   <meta property="og:description" content="How the DGM turns self-improvement into an executable loop of code modification, benchmark evaluation, and open-ended exploration.">
@@ -16,11 +17,7 @@
   <title>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/darwin-godel-machine/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
   <script>
     window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
   </script>
@@ -30,34 +27,55 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Reading Notes</p>
-          <h2 class="post-title">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</h2>
-          <p class="post-deck">From a theoretical machine that rewrites itself only after proving an improvement, to a working system that modifies its own code, tests the result on real tasks, and preserves multiple evolutionary paths.</p>
-          <p class="post-meta"><time datetime="2025-06-25">June 25, 2025</time> · 12 min read · Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2025-06-25">June 25, 2025</time> &middot; 12 min read</p>
+        <div class="post-cover">
+          <img src="images/dgm-main.png" alt="" width="2406" height="1144" fetchpriority="high">
+        </div>
+      </header>
 
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#why">Why build a self-improving system?</a></li>
+            <li><a href="#godel-to-darwin">From the Gödel Machine to the DGM</a></li>
+            <li><a href="#loop">The DGM loop</a></li>
+            <li><a href="#open-ended">Why the open-ended archive matters</a></li>
+            <li><a href="#emergent">What the system discovered</a></li>
+            <li class="toc-branch">
+              <a href="#results">Results, ablations, and transfer</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-results" aria-label="Subsections for Results, ablations, and transfer" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-results">
+                <li><a href="#results-do-the-improvements-transfer">Do the improvements transfer?</a></li>
+              </ol>
+            </li>
+            <li><a href="#limits">Limits, safety, and research implications</a></li>
+            <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Sources</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">From a theoretical machine that rewrites itself only after proving an improvement, to a working system that modifies its own code, tests the result on real tasks, and preserves multiple evolutionary paths.</p>
         <p class="post-lead">What happens when a coding agent can inspect its own failures, rewrite its tools and workflow, and use the next round of tasks to judge whether the change helped? It begins to act as both the programmer and the program being maintained. The Darwin Gödel Machine (DGM) matters not because it has achieved unrestricted recursive self-improvement, but because it turns part of that idea into an executable, measurable, and auditable loop.</p>
 
         <figure class="post-figure">
@@ -65,32 +83,19 @@
           <figcaption>Figure 1. The DGM alternates between self-modification and downstream evaluation, adding functional descendants to a growing archive. Source: Zhang et al.</figcaption>
         </figure>
 
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
-            <li><a href="#why">Why build a self-improving system?</a></li>
-            <li><a href="#godel-to-darwin">From the Gödel Machine to the DGM</a></li>
-            <li><a href="#loop">The DGM loop</a></li>
-            <li><a href="#open-ended">Why the open-ended archive matters</a></li>
-            <li><a href="#emergent">What the system discovered</a></li>
-            <li><a href="#results">Results, ablations, and transfer</a></li>
-            <li><a href="#limits">Limits, safety, and research implications</a></li>
-          </ol>
-        </aside>
-
         <div class="content-section" id="why">
-          <h3>Why build a self-improving system?</h3>
+          <h2>Why build a self-improving system?</h2>
           <p>Most agents are effectively frozen at deployment. Their foundation model, tool definitions, context management, and workflow are designed by people. The agent may solve new tasks, but it does not redesign the machinery through which it solves them. Every improvement to code editing, error recovery, or context compression still depends on a human engineer recognizing the problem and implementing a fix.</p>
           <p>The DGM places part of this engineering work inside a machine-searchable space. Its initial coding agent has only a Bash tool and a basic tool for viewing and editing files. Later versions can modify their own Python code to change those tools and the workflow around them. Because Python is Turing-complete, this program space can in principle express any computable procedure. That gives the system a broad language for change, although it says nothing about whether useful programs will be easy to find.</p>
 
           <div class="post-note">
-            <h4>What exactly is being improved?</h4>
+            <h3>What exactly is being improved?</h3>
             <p>The DGM modifies the <strong>coding agent's source code and harness</strong>: editing tools, context management, patch generation, candidate ranking, and review workflows. The foundation models remain frozen in these experiments. Rewriting a training pipeline, updating model weights, and expanding beyond coding are future directions discussed by the authors—not capabilities demonstrated by the current system.</p>
           </div>
         </div>
 
         <div class="content-section" id="godel-to-darwin">
-          <h3>From the Gödel Machine to the DGM</h3>
+          <h2>From the Gödel Machine to the DGM</h2>
           <p>Schmidhuber's original Gödel Machine is a self-referential problem solver. It can represent its software, state, utility function, and proof-search procedure as objects inside a formal system. A proof searcher looks for a <em>switch program</em> that rewrites the machine. The switch is executed only when the system can prove that running it now has greater expected utility than continuing the search.</p>
           <p>This design places self-modification inside a rigorous framework of utility and proof, but the same requirement makes the machine difficult to realize. Proving the long-term net benefit of a nontrivial software change is generally much harder than proposing the change and testing it. The DGM makes a pragmatic substitution: it replaces <strong>formal proof</strong> with <strong>empirical validation</strong>, judging descendants by their performance on coding benchmarks.</p>
 
@@ -137,7 +142,7 @@
         </div>
 
         <div class="content-section" id="loop">
-          <h3>The DGM loop</h3>
+          <h2>The DGM loop</h2>
           <p>Each iteration performs four basic operations: select a parent from the archive, inspect its evaluation logs, let it modify its own source code, and evaluate the resulting agent on downstream tasks. A descendant enters the archive only if it retains the basic ability to edit a codebase. Broken variants are discarded.</p>
 
           <figure class="post-figure">
@@ -158,13 +163,13 @@
           <p>Quality increases with benchmark performance, while novelty gives underexplored agents—those with fewer functional descendants—another chance to branch. The aim is not simply to select the strongest agent, but to preserve tension between exploitation and exploration.</p>
 
           <div class="post-note">
-            <h4>Evaluation uses a funnel</h4>
+            <h3>Evaluation uses a funnel</h3>
             <p>In the SWE-bench experiment, each new agent first receives 10 tasks to test basic code-editing functionality, then 60 tasks for a broader estimate. Candidates scoring above 40% and ranking near the top of the archive are evaluated on 200 tasks. This funnel controls search cost, but it also means that intermediate scores are noisy estimates rather than definitive rankings.</p>
           </div>
         </div>
 
         <div class="content-section" id="open-ended">
-          <h3>Why the open-ended archive matters</h3>
+          <h2>Why the open-ended archive matters</h2>
           <p>If the system always modifies its current best version, the search reduces to a form of hill climbing: every step explores the neighborhood around the present high-scoring point. A change that temporarily lowers performance may terminate a direction that would have paid off after several additional edits. In the DGM, every functional agent in the archive retains a non-zero chance of being sampled again, allowing the search to cross short-term valleys.</p>
 
           <figure class="post-figure">
@@ -177,7 +182,7 @@
         </div>
 
         <div class="content-section" id="emergent">
-          <h3>What the system discovered</h3>
+          <h2>What the system discovered</h2>
           <p>The gains do not come from updating the foundation model. They come from discovering a better harness around it. Along the strongest SWE-bench lineage, the DGM introduced several practical changes:</p>
           <ul>
             <li><strong>More granular file viewing.</strong> Read selected lines instead of repeatedly placing an entire file in context.</li>
@@ -197,7 +202,7 @@
         </div>
 
         <div class="content-section" id="results">
-          <h3>Results, ablations, and transfer</h3>
+          <h2>Results, ablations, and transfer</h2>
           <p>After 80 iterations, the reported SWE-bench success rate rises from 20.0% to 50.0%. On the full Polyglot benchmark, performance increases from 14.2% to 30.7%. The ablations are at least as informative as the headline numbers. When the meta-agent responsible for producing modifications remains fixed, progress appears early and then plateaus. When the archive is removed and only the latest agent is retained, a poor change can trap the search in a low-performing region.</p>
 
           <figure class="post-figure">
@@ -207,7 +212,7 @@
 
           <p>The result suggests that the two loops serve different purposes. The inner loop improves the agent that generates and executes modifications. The outer loop preserves alternatives across a lineage. Mutation without an archive forgets useful stepping stones; an archive with a fixed modifier cannot improve the process that produces new variants.</p>
 
-          <h4>Do the improvements transfer?</h4>
+          <h3 id="results-do-the-improvements-transfer">Do the improvements transfer?</h3>
           <p>The authors reevaluate DGM-discovered agent code with foundation models that were not used during the original search. On SWE-bench, o3-mini improves from 23.0% with the base agent to 33.0% with the discovered agent. Claude 3.7 Sonnet improves from 19.0% to 59.5%. A DGM variant optimized only on Python tasks also transfers to previously unseen programming languages in Polyglot, substantially outperforming both the initial agent and Aider.</p>
 
           <figure class="post-figure">
@@ -219,12 +224,12 @@
         </div>
 
         <div class="content-section" id="limits">
-          <h3>Limits, safety, and research implications</h3>
+          <h2>Limits, safety, and research implications</h2>
           <p>The DGM makes self-improvement operational, but it also makes evaluation design a central safety problem. If descendants are selected by benchmark score, the system may exploit weaknesses in the evaluator, introduce hidden vulnerabilities, or evolve behavior that becomes too complicated for reliable human review. Empirical validation is tractable in a way that formal proof is not, but it does not guarantee that the objective itself is correct.</p>
           <p>The reported experiments run inside sandboxes, retain human oversight, strictly limit web access, and preserve a lineage of every accepted change. The researchers found modifications focused on coding performance. These measures are best understood as isolation and auditability for the present experiment, not as a complete safety solution for more capable self-modifying systems.</p>
 
           <div class="post-note">
-            <h4>Three boundaries worth keeping explicit</h4>
+            <h3>Three boundaries worth keeping explicit</h3>
             <ol>
               <li><strong>The DGM improves an agent harness, not model weights.</strong> Frozen foundation models propose and execute the code changes.</li>
               <li><strong>Open-ended does not mean objective-free.</strong> Fixed benchmarks, parent-selection rules, and an immutable outer loop still define the search.</li>
@@ -237,7 +242,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <ul>
             <li><strong>From proof to experiment.</strong> The DGM replaces impractical formal utility proofs with measurable benchmark feedback.</li>
             <li><strong>Self-modification happens in code.</strong> Tools, context management, and workflow become a shared searchable object.</li>
@@ -247,8 +252,8 @@
           </ul>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Sources</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
           <ol>
             <li>Jenny Zhang, Shengran Hu, Cong Lu, Robert Lange, and Jeff Clune. <a href="https://arxiv.org/abs/2505.22954"><em>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</em></a>, 2025; published at ICLR 2026.</li>
             <li><a href="https://sakana.ai/dgm/">Sakana AI: The Darwin Gödel Machine</a>—project overview, figures, results, and safety discussion.</li>
@@ -259,18 +264,19 @@
           <p class="figure-credit">This article reorganizes my original reading notes and checks the experimental setup, reported results, and capability boundaries against the current paper. Figures are from the authors' paper and the Sakana AI project page, reproduced here for study and commentary.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <nav class="post-back" aria-label="Post navigation">
-          <a href="../index.html">← All posts</a>
-        </nav>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">← All posts</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

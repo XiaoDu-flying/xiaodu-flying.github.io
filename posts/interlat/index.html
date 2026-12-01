@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A technical introduction to Interlat, an ACL 2026 framework that lets LLM agents communicate through continuous hidden states and compress those messages through latent-space reasoning.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Interlat: Enabling Agents to Communicate Entirely in Latent Space">
   <meta property="og:description" content="How continuous hidden states, a learned communication adapter, and latent-space compression create a new interface for multi-agent collaboration.">
@@ -16,11 +17,7 @@
   <title>Interlat: Enabling Agents to Communicate Entirely in Latent Space | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/interlat/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
   <script>
     window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
   </script>
@@ -30,38 +27,70 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Research</p>
-          <h2 class="post-title">Interlat: Enabling Agents to Communicate Entirely in Latent Space</h2>
-          <p class="post-deck">Natural language is a convenient interface between LLM agents, but it is not a neutral one. Interlat replaces tokenized messages with continuous hidden states, then learns to compress those states without forcing them back into words.</p>
-          <p class="post-meta"><time datetime="2026-08-02">August 2, 2026</time> &middot; 15 min read &middot; Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Interlat: Enabling Agents to Communicate Entirely in Latent Space</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2026-08-02">August 2, 2026</time> &middot; 15 min read</p>
+        <div class="post-cover">
+          <img src="../../images/paper/interlat.png" alt="" width="16064" height="5507" fetchpriority="high">
+        </div>
+      </header>
 
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#language-bottleneck">Language is useful, but lossy</a></li>
+            <li><a href="#architecture">The Interlat communication interface</a></li>
+            <li class="toc-branch">
+              <a href="#objectives">Teaching the actor to use the message</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-objectives" aria-label="Subsections for Teaching the actor to use the message" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-objectives">
+                <li><a href="#objectives-a-token-to-latent-curriculum">A token-to-latent curriculum</a></li>
+              </ol>
+            </li>
+            <li><a href="#compression">Compressing communication in latent space</a></li>
+            <li class="toc-branch">
+              <a href="#experiments">What the experiments show</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-experiments" aria-label="Subsections for What the experiments show" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-experiments">
+                <li><a href="#experiments-alfworld-the-latent-channel-is-used-and-generalizes">ALFWorld: the latent channel is used and generalizes</a></li>
+                <li><a href="#experiments-math-better-on-the-hardest-split-not-universally-better">MATH: better on the hardest split, not universally better</a></li>
+                <li><a href="#experiments-learned-compression-trades-a-small-amount-of-success-for-much-lower-latency">Learned compression trades a small amount of success for much lower latency</a></li>
+                <li><a href="#experiments-why-does-learned-compression-survive">Why does learned compression survive?</a></li>
+                <li><a href="#experiments-ablations-which-parts-are-load-bearing">Ablations: which parts are load-bearing?</a></li>
+              </ol>
+            </li>
+            <li><a href="#semantics">Do the latent messages contain structure?</a></li>
+            <li><a href="#scaling">From a pair of agents to communication topologies</a></li>
+            <li><a href="#boundaries">What this result does—and does not—establish</a></li>
+            <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Sources and figure credits</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">Natural language is a convenient interface between LLM agents, but it is not a neutral one. Interlat replaces tokenized messages with continuous hidden states, then learns to compress those states without forcing them back into words.</p>
         <p class="post-lead">Most multi-agent systems assume that agents should talk the way people do: one model writes a plan, another reads it, and collaboration happens through text. In our ACL 2026 paper, we ask a more basic question: <strong>does communication between language-model agents need to pass through language at all?</strong> Interlat treats an agent's last-layer hidden states as the message itself. A small learned adapter translates that continuous representation into a form another agent can consume, creating an inter-agent channel that remains entirely in latent space.</p>
 
         <div class="post-note">
-          <h4>Paper and code</h4>
+          <h3>Paper and code</h3>
           <p><a href="https://aclanthology.org/2026.acl-long.1248/">ACL 2026 paper</a> &middot; <a href="https://aclanthology.org/2026.acl-long.1248.pdf">PDF</a> &middot; <a href="https://github.com/XiaoDu-flying/Interlat">Code</a></p>
         </div>
 
@@ -70,22 +99,8 @@
           <figcaption>Figure 1. Language communication decodes a thought into tokens and re-embeds them at the receiver. Interlat sends the continuous hidden-state sequence through a learned communication adapter.</figcaption>
         </figure>
 
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
-            <li><a href="#language-bottleneck">Language is useful, but lossy</a></li>
-            <li><a href="#architecture">The Interlat communication interface</a></li>
-            <li><a href="#objectives">Teaching the actor to use the message</a></li>
-            <li><a href="#compression">Compressing communication in latent space</a></li>
-            <li><a href="#experiments">What the experiments show</a></li>
-            <li><a href="#semantics">Do the latent messages contain structure?</a></li>
-            <li><a href="#scaling">From a pair of agents to communication topologies</a></li>
-            <li><a href="#boundaries">What this result does—and does not—establish</a></li>
-          </ol>
-        </aside>
-
         <div class="content-section" id="language-bottleneck">
-          <h3>Language is useful, but lossy</h3>
+          <h2>Language is useful, but lossy</h2>
           <p>Natural language gives agents a modular, inspectable, and model-agnostic protocol. Those are real advantages. But text also imposes a narrow bottleneck between two high-dimensional computations. A sender must project its internal state through a vocabulary head, commit to one token at a time, obey grammatical conventions, and serialize information that may have been represented in parallel. The receiver then reconstructs an internal representation from those tokens.</p>
           <p>Consider a model with a 32,768-word vocabulary and a 2,560-dimensional hidden state stored at 16-bit precision (the reported experiments use bfloat16). A token identity carries roughly</p>
           <div class="equation">
@@ -108,7 +123,7 @@
         </div>
 
         <div class="content-section" id="architecture">
-          <h3>The Interlat communication interface</h3>
+          <h2>The Interlat communication interface</h2>
           <p>Interlat begins with two roles. A <em>reasoning model</em> processes the task and produces a sequence of last-layer hidden states. An <em>actor model</em> receives the resulting latent message and generates the final action or answer.</p>
           <p>Let the sender's completion contain \(L\) positions and let \(h_\ell\in\mathbb{R}^{d_s}\) denote the final hidden state at position \(\ell\). The latent message is</p>
           <div class="equation">
@@ -125,13 +140,13 @@
           <p>The actor consumes \(Z\) between boundary markers as if it were an embedding sequence. There is no need to decode the sender's state into words and no need to share model parameters or transfer the sender's KV cache. Because the adapter can change dimensionality, the two agents can also come from different model families.</p>
 
           <div class="post-note">
-            <h4>The adapter is not merely a connector</h4>
+            <h3>The adapter is not merely a connector</h3>
             <p>Raw hidden states are organized for the sender's own next-token prediction. The adapter learns which parts should be exposed, how they should be combined, and how to express them in the receiver's coordinate system. In the ablation study, removing this module reduces ALFWorld success to roughly 4%, showing that direct compatibility cannot be assumed.</p>
           </div>
         </div>
 
         <div class="content-section" id="objectives">
-          <h3>Teaching the actor to use the message</h3>
+          <h2>Teaching the actor to use the message</h2>
           <p>A working channel needs more than end-task supervision. If we optimize only the actor's answer loss, it may learn to ignore the latent message and solve easy examples from the prompt alone. Worse, a high-dimensional sender and receiver may discover shortcuts that fit the training objective without preserving a useful notion of a plan.</p>
           <p>The actor objective combines task supervision, conditional separation, and plan alignment:</p>
           <div class="equation">
@@ -179,7 +194,7 @@
           </div>
           <p>The KL term regularizes the latent-conditioned action distribution toward the plan-conditioned distribution. The cosine term operates on normalized logits, preserving a similar global preference geometry even when exact token probabilities differ.</p>
 
-          <h4>A token-to-latent curriculum</h4>
+          <h3 id="objectives-a-token-to-latent-curriculum">A token-to-latent curriculum</h3>
           <p>A pretrained actor initially understands token embeddings, not a foreign sequence of continuous states. During training, we therefore sample \(r\in\{0,0.1,\ldots,1.0\}\) and replace an early prefix of the communication with the corresponding plan-token embeddings:</p>
           <div class="equation">
             \[
@@ -199,7 +214,7 @@
         </div>
 
         <div class="content-section" id="compression">
-          <h3>Compressing communication in latent space</h3>
+          <h2>Compressing communication in latent space</h2>
           <p>Full-length hidden states remove token sampling from the communication interface, but they do not automatically reduce the number of autoregressive sender steps. If the reasoning model still produces one state for every position in a long textual plan, generation latency remains.</p>
           <p>The second stage therefore trains a reasoning model to generate a shorter latent sequence directly. During latent autoregression, the model bypasses the language head and feeds its last hidden state back as the next input embedding. The goal is not to truncate a completed sequence after the fact, but to learn a compact trajectory whose states retain the information the actor needs.</p>
 
@@ -262,15 +277,15 @@
         </div>
 
         <div class="content-section" id="experiments">
-          <h3>What the experiments show</h3>
+          <h2>What the experiments show</h2>
           <p>We evaluate Interlat on ALFWorld, where an agent must execute multi-step actions in text-based household environments, and on MATH, where the final answer depends on mathematical reasoning. The main comparison separates latent communication from textual communication, no communication, and single-agent chain-of-thought baselines.</p>
 
           <div class="post-note">
-            <h4>Experimental controls</h4>
+            <h3>Experimental controls</h3>
             <p>The actors are Qwen2.5-7B/0.5B-Base and Llama-3.1-8B-Base, which helps isolate the communication mechanism from instruction-tuning priors. Their instruction-tuned counterparts generate the CoT plans and full-length latent references. ALFWorld episodes are capped at 20 actions. The actor is trained with AdamW at \(10^{-5}\), global batch size 16, and annealed separation/alignment weights; the compressor uses a frozen actor, learning rate \(5\times10^{-5}\), and unit weights for its three losses. Models are selected on a 5% validation split, and reported results are averaged over three independent runs.</p>
           </div>
 
-          <h4>ALFWorld: the latent channel is used and generalizes</h4>
+          <h3 id="experiments-alfworld-the-latent-channel-is-used-and-generalizes">ALFWorld: the latent channel is used and generalizes</h3>
           <div class="table-scroll" role="region" aria-label="Representative ALFWorld success rates" tabindex="0">
             <table class="post-table">
               <thead>
@@ -296,7 +311,7 @@
           <p>The paper reports step counts as <em>successful episodes / all episodes</em>. Interlat often takes longer successful trajectories than text communication while also improving success. The appendix adds an important control: some ablations take even more steps on failed tasks. Length alone is therefore not evidence of exploration; it becomes meaningful only when paired with higher completion rates.</p>
           <p>Structured perturbations provide stronger evidence that the channel carries task-specific content. With Qwen2.5-0.5B, replacing real latents by zero-mean covariance-matched Gaussian samples drops seen/unseen success from 61.19/57.46 to 13.81/13.18, even though second-order statistics are retained. Cross-task messages fall to 53.57/47.01, and random rotations also degrade performance. Conversely, Qwen-derived latents consumed by a Llama actor reach 70.95/71.39. These results support functional dependence on higher-order latent structure and show that an adapter can bridge different model families; they do not prove a universal model-agnostic language.</p>
 
-          <h4>MATH: better on the hardest split, not universally better</h4>
+          <h3 id="experiments-math-better-on-the-hardest-split-not-universally-better">MATH: better on the hardest split, not universally better</h3>
           <div class="table-scroll" role="region" aria-label="MATH accuracy by method and difficulty" tabindex="0">
             <table class="post-table">
               <thead>
@@ -312,14 +327,14 @@
           </div>
           <p>Interlat improves over text communication and no communication across the reported aggregates, and it performs best on Level 5. The full CoT baseline still has the highest overall, Level-3, and Level-4 scores. Our interpretation is therefore narrower than “latent always beats language”: delaying discrete commitment appears most helpful on the hardest problems, while explicit linearized reasoning can regularize simpler ones.</p>
 
-          <h4>Learned compression trades a small amount of success for much lower latency</h4>
+          <h3 id="experiments-learned-compression-trades-a-small-amount-of-success-for-much-lower-latency">Learned compression trades a small amount of success for much lower latency</h3>
           <figure class="post-figure">
             <img src="images/compression-results.png" alt="ALFWorld tables comparing untrained truncation with learned latent compression at sequence lengths from 128 to 8" width="1920" height="1080" loading="lazy">
             <figcaption>Figure 4. Learned compression remains competitive even at short latent lengths. The reported 24&times; figure refers to message-generation latency, not the end-to-end runtime of an entire agent system.</figcaption>
           </figure>
           <p>At eight latent steps, the trained compressor reaches 66.43 on seen and 60.45 on unseen ALFWorld tasks, compared with 70.48 and 65.42 for the full message. Message-generation latency falls from 9.19 s to 0.39 s for an untrained eight-step latent, or 0.20 s with the trained lightweight bridge. The nearly 24&times; comparison is 9.19 s versus 0.39 s; the additional reduction reflects removing much of the decode–re-encode overhead.</p>
 
-          <h4>Why does learned compression survive?</h4>
+          <h3 id="experiments-why-does-learned-compression-survive">Why does learned compression survive?</h3>
           <p>The paper measures how compression changes the frozen actor's cross-entropy relative to the full message:</p>
           <div class="equation">
             \[
@@ -332,7 +347,7 @@
           </div>
           <p>As the retained communication rate \(R\) increases, the CE penalty decreases and plateaus across roughly 30%-75%, which is also where empirical performance is strongest. Learned compression produces lower CE than training-free truncation at every tested rate, with a maximum gap of about 11 percentage points. This supports the idea that training reorganizes information into the bottleneck rather than merely discovering a lucky truncation point.</p>
 
-          <h4>Ablations: which parts are load-bearing?</h4>
+          <h3 id="experiments-ablations-which-parts-are-load-bearing">Ablations: which parts are load-bearing?</h3>
           <div class="table-scroll" role="region" aria-label="Interlat actor and compression ablation results" tabindex="0">
             <table class="post-table">
               <thead>
@@ -355,7 +370,7 @@
         </div>
 
         <div class="content-section" id="semantics">
-          <h3>Do the latent messages contain structure?</h3>
+          <h2>Do the latent messages contain structure?</h2>
           <p>Continuous communication is difficult to inspect directly. We therefore use behavioral perturbations and representation analysis rather than treating a two-dimensional plot as proof of “understanding.” The raw sender states form task-dependent clusters, and the transformed representations retain much of that organization after passing through the adapter.</p>
 
           <figure class="post-figure">
@@ -368,7 +383,7 @@
         </div>
 
         <div class="content-section" id="scaling">
-          <h3>From a pair of agents to communication topologies</h3>
+          <h2>From a pair of agents to communication topologies</h2>
           <p>A two-agent channel is a building block, not a full multi-agent architecture. We also test whether the interface can compose across three-agent topologies. In a sequential chain, a strategist passes a latent message to a compiler, which refines it for an actor. In a parallel tree, an explorer and a critic produce messages independently, and an augmented adapter merges them for the actor.</p>
 
           <figure class="post-figure">
@@ -380,7 +395,7 @@
         </div>
 
         <div class="content-section" id="boundaries">
-          <h3>What this result does—and does not—establish</h3>
+          <h2>What this result does—and does not—establish</h2>
           <p>Interlat is best viewed as a feasibility study for an alternative agent interface. It shows that entirely latent inter-agent communication can be trained, used across heterogeneous models, compressed, and composed into simple multi-agent topologies. It does not show that text should disappear from agent systems.</p>
           <ul>
             <li><strong>Latent communication is less inspectable.</strong> Text provides a natural audit trail; continuous messages require probes, perturbations, and external safeguards.</li>
@@ -395,7 +410,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <ul>
             <li><strong>Tokens are not the only possible agent interface.</strong> Last-layer hidden states can be transmitted through a learned adapter and consumed directly as receiver embeddings.</li>
             <li><strong>Behavioral supervision matters.</strong> Matched/mismatched separation and plan regulation help prevent the actor from ignoring the message or exploiting an arbitrary shortcut.</li>
@@ -405,8 +420,8 @@
           </ul>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Sources and figure credits</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources and figure credits</h2>
           <ol>
             <li>Zhuoyun Du, Runze Wang, Huiyu Bai, Zouying Cao, Xiaoyong Zhu, Yu Cheng, Bo Zheng, Wei Chen, and Haochao Ying. <a href="https://aclanthology.org/2026.acl-long.1248/">Enabling Agents to Communicate Entirely in Latent Space</a>. ACL 2026.</li>
             <li><a href="https://arxiv.org/abs/2511.09149">ArXiv manuscript and supplementary material</a>.</li>
@@ -415,16 +430,17 @@
           <p class="figure-credit">Figure 1 is the Interlat overview used on my research page. Figures 2–6 were rendered from my ACL 2026 presentation and edited only through selection and captioning. The equations follow the manuscript's notation; refer to the paper and appendix for complete normalization, sampling, and implementation details.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <p class="post-back"><a href="../index.html">&larr; Back to Posts</a></p>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <p class="post-back"><a href="../index.html">&larr; Back to Posts</a></p>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A research synthesis on building faithful LLM user simulators: persona grounding, knowledge, memory, multi-turn learning, and human-calibrated evaluation.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People">
   <meta property="og:description" content="Why cooperative synthetic users create an easy mode for agent evaluation, and how to build simulators that better reflect real behavior.">
@@ -16,64 +17,81 @@
   <title>Faithful LLM User Simulation | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/faithful-llm-user-simulation/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Literature Synthesis</p>
-          <h2 class="post-title">Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People</h2>
-          <p class="post-deck">LLM-based users make interactive agents cheap to train and test, but a simulator that is articulate, patient, and cooperative can turn evaluation into an unrealistic easy mode. Faithful simulation requires more than a persona prompt.</p>
-          <p class="post-meta"><time datetime="2026-06-26">June 26, 2026</time> · 13 min read · Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2026-06-26">June 26, 2026</time> &middot; 13 min read</p>
+        <div class="post-cover">
+          <img src="cover.webp" alt="A regular synthetic chat trajectory contrasted with a human dialogue trajectory containing irregular turns and interruptions." width="1440" height="614" fetchpriority="high">
+        </div>
+      </header>
 
-        <p class="post-lead">
-          Interactive agents are difficult to improve without interaction data. Real users are expensive to recruit, slow to coordinate, and risky to expose to immature systems. An LLM user simulator offers an attractive alternative: it can generate conversations at scale, reproduce a test case, explore rare situations, and provide feedback throughout training. The central question, however, is not whether an LLM can produce plausible dialogue. It is whether decisions made under simulation continue to hold when the agent meets real people.
-        </p>
-
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
             <li><a href="#why-simulate">Why simulate users?</a></li>
-            <li><a href="#reading-map">Annotated reading map</a></li>
+            <li class="toc-branch">
+              <a href="#reading-map">Annotated reading map</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-reading-map" aria-label="Subsections for Annotated reading map" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-reading-map">
+                <li><a href="#reading-map-framing-and-evaluation">Framing and evaluation</a></li>
+                <li><a href="#reading-map-simulator-architectures-knowledge-and-memory">Simulator architectures, knowledge, and memory</a></li>
+                <li><a href="#reading-map-persona-and-role-consistency">Persona and role consistency</a></li>
+                <li><a href="#reading-map-multi-turn-learning-and-synthetic-data">Multi-turn learning and synthetic data</a></li>
+                <li><a href="#reading-map-workspace-synthesis-and-open-ideas">Workspace synthesis and open ideas</a></li>
+              </ol>
+            </li>
             <li><a href="#sim2real">The simulator can create an easy mode</a></li>
-            <li><a href="#stack">A five-layer stack for faithful simulation</a></li>
+            <li class="toc-branch">
+              <a href="#stack">A five-layer stack for faithful simulation</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-stack" aria-label="Subsections for A five-layer stack for faithful simulation" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-stack">
+                <li><a href="#stack-1-persona-should-constrain-behavior">1. Persona should constrain behavior</a></li>
+                <li><a href="#stack-2-knowledge-should-be-separated-from-the-hidden-task-state">2. Knowledge should be separated from the hidden task state</a></li>
+                <li><a href="#stack-3-memory-should-preserve-state-without-freezing-the-user">3. Memory should preserve state without freezing the user</a></li>
+                <li><a href="#stack-4-the-interaction-policy-should-be-learned-across-turns">4. The interaction policy should be learned across turns</a></li>
+                <li><a href="#stack-5-evaluation-must-be-calibrated-to-humans">5. Evaluation must be calibrated to humans</a></li>
+              </ol>
+            </li>
             <li><a href="#training">Training without optimizing for the simulator</a></li>
             <li><a href="#evaluation">What should be measured?</a></li>
             <li><a href="#blueprint">A practical development blueprint</a></li>
             <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Selected sources</a></li>
           </ol>
-        </aside>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">LLM-based users make interactive agents cheap to train and test, but a simulator that is articulate, patient, and cooperative can turn evaluation into an unrealistic easy mode. Faithful simulation requires more than a persona prompt.</p>
+        <p class="post-lead">
+          Interactive agents are difficult to improve without interaction data. Real users are expensive to recruit, slow to coordinate, and risky to expose to immature systems. An LLM user simulator offers an attractive alternative: it can generate conversations at scale, reproduce a test case, explore rare situations, and provide feedback throughout training. The central question, however, is not whether an LLM can produce plausible dialogue. It is whether decisions made under simulation continue to hold when the agent meets real people.
+        </p>
 
         <div class="content-section" id="why-simulate">
-          <h3>Why simulate users?</h3>
+          <h2>Why simulate users?</h2>
           <p>
             Static benchmarks evaluate an agent on a fixed input and expected output. Many useful agents instead operate through a trajectory: the user reveals information gradually, the agent asks questions, tools change the environment, and both sides adapt to earlier turns. The quality of the agent depends on the entire interaction, not a single response.
           </p>
@@ -91,12 +109,12 @@
         </div>
 
         <div class="content-section" id="reading-map">
-          <h3>Annotated reading map</h3>
+          <h2>Annotated reading map</h2>
           <p>
             This post synthesizes a 22-entry reading workspace rather than a single paper. The map below preserves the full collection while keeping the main article argument-driven. Paper titles open the public source; <em>My notes</em> opens the corresponding private Notion page and therefore requires access to my workspace.
           </p>
 
-          <h4>Framing and evaluation</h4>
+          <h3 id="reading-map-framing-and-evaluation">Framing and evaluation</h3>
           <ul>
             <li><strong><a href="https://arxiv.org/abs/2603.11245">Mind the Sim2Real Gap in User Simulation for Agentic Tasks</a></strong> — compares human and LLM users directly, showing how cooperative simulators distort both behavior and evaluation. <a href="https://app.notion.com/p/32eb02b82563811ba8afe1528644662f">My notes</a>.</li>
             <li><strong><a href="https://arxiv.org/abs/2507.05639">ECom-Bench: Can LLM Agent Resolve Real-World E-commerce Customer Support Issues?</a></strong> — evaluates support agents across realistic e-commerce tasks, policies, and tool-mediated outcomes. <a href="https://app.notion.com/p/344b02b825638084ba5ace3dc5721d77">My notes</a>.</li>
@@ -105,7 +123,7 @@
             <li><strong><a href="https://arxiv.org/abs/2601.07110">The Necessity of Sociopsychologically Grounded Persona Frameworks for User Simulation</a></strong> — introduces SCOPE, grounding persona construction and evaluation in sociopsychological dimensions. <a href="https://app.notion.com/p/344b02b82563806bba9cdb3ae7d795e0">My notes</a>.</li>
           </ul>
 
-          <h4>Simulator architectures, knowledge, and memory</h4>
+          <h3 id="reading-map-simulator-architectures-knowledge-and-memory">Simulator architectures, knowledge, and memory</h3>
           <ul>
             <li><strong><a href="https://arxiv.org/abs/2401.16454">KAUCUS: Knowledge Augmented User Simulators for Training Language Model Assistants</a></strong> — conditions simulated users on knowledge so that their questions and reactions remain grounded in a domain. <a href="https://app.notion.com/p/342b02b825638046ae00d3edc6f67f5f">My notes</a>.</li>
             <li><strong><a href="https://arxiv.org/abs/2306.02552">User Behavior Simulation with Large Language Model-Based Agents</a></strong> — presents RecAgent, combining profile, memory, action, and reflection to model user behavior in recommender systems. <a href="https://app.notion.com/p/343b02b82563809b8cace4813bc0907c">My notes</a>.</li>
@@ -113,7 +131,7 @@
             <li><strong><a href="https://arxiv.org/abs/2504.19413">Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory</a></strong> — develops an explicit memory layer that extracts, updates, and retrieves persistent information across interactions. <a href="https://app.notion.com/p/343b02b8256380388d9cf5cdddf95dd9">My notes</a>.</li>
           </ul>
 
-          <h4>Persona and role consistency</h4>
+          <h3 id="reading-map-persona-and-role-consistency">Persona and role consistency</h3>
           <ul>
             <li><strong><a href="https://arxiv.org/abs/2502.03821">PsyPlay: Personality-Infused Role-Playing Conversational Agents</a></strong> — injects personality through planning, dialogue generation, and refinement rather than relying on a shallow role description. <a href="https://app.notion.com/p/343b02b82563807ea8b5d83dce9a88fa">My notes</a>.</li>
             <li><strong><a href="https://arxiv.org/abs/2503.16527">LLM Generated Persona Is a Promise with a Catch</a></strong> — examines the diversity and bias trade-offs that arise when LLMs generate synthetic persona populations. <a href="https://app.notion.com/p/343b02b82563807cbcc4fd84c4b9d694">My notes</a>.</li>
@@ -122,7 +140,7 @@
             <li><strong><a href="https://arxiv.org/abs/2511.00222">Consistently Simulating Human Personas with Multi-Turn Reinforcement Learning</a></strong> — optimizes persona fidelity across an entire conversation and targets the long-horizon problem of persona drift. <a href="https://app.notion.com/p/344b02b82563806cb84cfce9d01e7da1">My notes</a>.</li>
           </ul>
 
-          <h4>Multi-turn learning and synthetic data</h4>
+          <h3 id="reading-map-multi-turn-learning-and-synthetic-data">Multi-turn learning and synthetic data</h3>
           <ul>
             <li><strong><a href="https://arxiv.org/abs/2409.02392">Building Math Agents with Multi-Turn Iterative Preference Learning</a></strong> — improves agents through repeated interaction, feedback, and preference updates rather than isolated single-turn solutions. <a href="https://app.notion.com/p/342b02b8256380d7b31ff86fb05ddfa6">My notes</a>.</li>
             <li><strong><a href="https://arxiv.org/abs/2511.21638">Aligning LLMs Toward Multi-Turn Conversational Outcomes Using Iterative PPO</a></strong> — learns a value signal for intermediate turns so standard policy optimization can target final conversational outcomes. <a href="https://app.notion.com/p/344b02b8256380efa2a9f083dd7f2933">My notes</a>.</li>
@@ -130,7 +148,7 @@
             <li><strong><a href="https://arxiv.org/abs/2402.13064">Synthetic Data (Almost) from Scratch: Generalized Instruction Tuning for Language Models</a></strong> — uses a human-education-inspired taxonomy to generate broad, structured instruction data with limited seed material. <a href="https://app.notion.com/p/343b02b825638079acabd1a8b186ec29">My notes</a>.</li>
           </ul>
 
-          <h4>Workspace synthesis and open ideas</h4>
+          <h3 id="reading-map-workspace-synthesis-and-open-ideas">Workspace synthesis and open ideas</h3>
           <ul>
             <li><strong><a href="https://app.notion.com/p/32fb02b8256380c89d20eaa70f5c2a06">Ideas</a></strong> — open design questions and possible directions derived from the reading process.</li>
             <li><strong><a href="https://app.notion.com/p/342b02b825638038aeb7c89fbabef4f3">Conversational AI Papers</a></strong> — a broader topic page connecting the user-simulation literature to dialogue-agent research.</li>
@@ -140,7 +158,7 @@
         </div>
 
         <div class="content-section" id="sim2real">
-          <h3>The simulator can create an easy mode</h3>
+          <h2>The simulator can create an easy mode</h2>
           <p>
             <a href="https://arxiv.org/abs/2603.11245"><em>Mind the Sim2Real Gap in User Simulation for Agentic Tasks</em></a> provides the clearest warning. The study runs the same interactive benchmark with real humans and 31 LLM simulators. Its result is not merely that synthetic users sound different. Their behavior changes the trajectories through which the agent is evaluated.
           </p>
@@ -149,7 +167,7 @@
           </p>
 
           <div class="post-note">
-            <h4>The compounding problem</h4>
+            <h3>The compounding problem</h3>
             <p>A behavioral gap changes which conversation the agent experiences. An evaluative gap then misjudges the resulting conversation. If the simulated user is too helpful and the automatic judge is too lenient, the two errors reinforce each other and produce a convincing but misleading score.</p>
           </div>
 
@@ -159,7 +177,7 @@
         </div>
 
         <div class="content-section" id="stack">
-          <h3>A five-layer stack for faithful simulation</h3>
+          <h2>A five-layer stack for faithful simulation</h2>
           <p>
             The papers in this area suggest that a useful simulator should be treated as a system with five interacting layers. Each layer addresses a different source of behavioral collapse.
           </p>
@@ -203,7 +221,7 @@
             </table>
           </div>
 
-          <h4>1. Persona should constrain behavior</h4>
+          <h3 id="stack-1-persona-should-constrain-behavior">1. Persona should constrain behavior</h3>
           <p>
             Persona prompts often describe age, occupation, personality, and preferences, then assume that the model will translate those attributes into stable choices. <a href="https://arxiv.org/abs/2402.10811"><em>Quantifying the Persona Effect in LLM Simulations</em></a> motivates a more careful question: which assigned attributes actually change model behavior, and how large is that effect relative to other sources of variation?
           </p>
@@ -211,7 +229,7 @@
             A useful persona therefore needs operational variables: goals, constraints, prior experience, risk tolerance, patience, and acceptable outcomes. These variables should predict observable actions. A “price-sensitive” shopper, for example, should not merely mention price more often; price should affect which trade-offs they accept, which questions they ask, and when they abandon a purchase.
           </p>
 
-          <h4>2. Knowledge should be separated from the hidden task state</h4>
+          <h3 id="stack-2-knowledge-should-be-separated-from-the-hidden-task-state">2. Knowledge should be separated from the hidden task state</h3>
           <p>
             A simulator often receives the complete scenario so that it can play its role. This creates a temptation to reveal information that a real user would not know or would not volunteer. <a href="https://arxiv.org/abs/2401.16454">KAUCUS</a> shows how external knowledge can ground user simulation, but grounding must preserve an information boundary: the simulator should have access to user-visible facts, beliefs, and memories—not the evaluator's answer key.
           </p>
@@ -219,7 +237,7 @@
             Knowledge also includes uncertainty and error. Real users forget identifiers, hold outdated beliefs, confuse similar products, and learn during the conversation. Representing these epistemic states is as important as retrieving correct facts.
           </p>
 
-          <h4>3. Memory should preserve state without freezing the user</h4>
+          <h3 id="stack-3-memory-should-preserve-state-without-freezing-the-user">3. Memory should preserve state without freezing the user</h3>
           <p>
             Long conversations require continuity. The simulator should remember what it already disclosed, what the agent promised, and how the interaction changed its satisfaction or trust. Yet memory is not simply a transcript buffer. The system needs a compact, editable state that distinguishes stable traits from turn-level beliefs and emotions.
           </p>
@@ -227,7 +245,7 @@
             This separation prevents two opposite failures: persona drift, in which the simulator contradicts its earlier role, and persona rigidity, in which it repeats the original prompt even after the situation has changed.
           </p>
 
-          <h4>4. The interaction policy should be learned across turns</h4>
+          <h3 id="stack-4-the-interaction-policy-should-be-learned-across-turns">4. The interaction policy should be learned across turns</h3>
           <p>
             Realism is a sequential property. <a href="https://arxiv.org/abs/2511.00222"><em>Consistently Simulating Human Personas with Multi-Turn Reinforcement Learning</em></a> and <a href="https://arxiv.org/abs/2510.07230">Customer-R1</a> explore reinforcement learning for persistent persona behavior and personalized online-shopping simulation. The important shift is from generating a locally plausible reply to optimizing a trajectory-level objective.
           </p>
@@ -235,14 +253,14 @@
             Reinforcement learning is not the only route. <a href="https://arxiv.org/abs/2503.17662">persona-aware contrastive learning</a> can teach a model to distinguish responses that fit or violate a role. In either case, the training signal should reward coherent behavioral consequences rather than surface-level imitation alone.
           </p>
 
-          <h4>5. Evaluation must be calibrated to humans</h4>
+          <h3 id="stack-5-evaluation-must-be-calibrated-to-humans">5. Evaluation must be calibrated to humans</h3>
           <p>
             The final layer anchors the others. A simulator cannot validate itself. LLM judges are useful for scale, and rule-based rewards are useful for checking environment state, but neither should be treated as a complete proxy for human experience. A small, carefully designed human dataset is needed to measure the direction and magnitude of the gap.
           </p>
         </div>
 
         <div class="content-section" id="training">
-          <h3>Training without optimizing for the simulator</h3>
+          <h2>Training without optimizing for the simulator</h2>
           <p>
             Once a simulator participates in learning, it becomes part of the training environment. The agent can overfit to its habits just as a policy can overfit to a game engine or benchmark. The risk is highest when one simulator both generates interactions and judges the resulting agent.
           </p>
@@ -262,7 +280,7 @@
         </div>
 
         <div class="content-section" id="evaluation">
-          <h3>What should be measured?</h3>
+          <h2>What should be measured?</h2>
           <p>
             A strong evaluation suite should distinguish four levels. Collapsing them into one score makes it difficult to see why a simulator succeeds or fails.
           </p>
@@ -307,7 +325,7 @@
         </div>
 
         <div class="content-section" id="blueprint">
-          <h3>A practical development blueprint</h3>
+          <h2>A practical development blueprint</h2>
           <p>
             A credible simulator can be built incrementally. The first version does not need a complex learning system, but it does need an explicit validation loop.
           </p>
@@ -325,7 +343,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <ul>
             <li><strong>Plausible language is not faithful behavior.</strong> The relevant unit is the interaction trajectory and its effect on agent evaluation.</li>
             <li><strong>Persona prompts are only one layer.</strong> Knowledge boundaries, memory, policy, and calibration determine whether the role survives contact with a multi-turn task.</li>
@@ -338,8 +356,8 @@
           </p>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Selected sources</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Selected sources</h2>
           <ol>
             <li>Xuhui Zhou et al. <a href="https://arxiv.org/abs/2603.11245"><em>Mind the Sim2Real Gap in User Simulation for Agentic Tasks</em></a>. 2026.</li>
             <li><a href="https://arxiv.org/abs/2401.16454"><em>KAUCUS: Knowledge Augmented User Simulators for Training Language Model Assistants</em></a>. 2024.</li>
@@ -352,18 +370,19 @@
           <p class="figure-credit">This article is an English synthesis of my reading database on user simulation, persona consistency, multi-turn learning, and agent evaluation. Internal project-specific recommendations were intentionally omitted.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <nav class="post-back" aria-label="Post navigation">
-          <a href="../index.html">Back to all posts</a>
-        </nav>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">Back to all posts</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

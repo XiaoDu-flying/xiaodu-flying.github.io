@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A reading synthesis connecting harness evolution, context engineering, reward hacking, and scaling laws in the development of self-improving AI agents.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Engineering Self-Improving Agents: From Context to Harness Evolution">
   <meta property="og:description" content="How harness evolution, reward hacking, and scaling laws jointly shape the path from capable models to reliable self-improving agents.">
@@ -16,11 +17,7 @@
   <title>Engineering Self-Improving Agents | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/engineering-self-improving-agents/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
   <script>
     window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['\\[', '\\]']] } };
   </script>
@@ -30,59 +27,92 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Reading Synthesis</p>
-          <h2 class="post-title">Engineering Self-Improving Agents: From Context to Harness Evolution</h2>
-          <p class="post-deck">A stronger model is not automatically a better agent. Reliable improvement depends on how capacity scales, what the model sees, how it acts, how success is measured, and whether the optimization loop learns the task or merely hacks its reward.</p>
-          <p class="post-meta"><time datetime="2026-08-03">August 3, 2026</time> &middot; 20 min read &middot; Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Engineering Self-Improving Agents: From Context to Harness Evolution</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2026-08-03">August 3, 2026</time> &middot; 20 min read</p>
+        <div class="post-cover">
+          <img src="images/harness-loop.png" alt="" width="3248" height="1080" fetchpriority="high">
+        </div>
+      </header>
 
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#agent-system">The agent is a system, not a model call</a></li>
+            <li class="toc-branch">
+              <a href="#context">Context is managed working memory</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-context" aria-label="Subsections for Context is managed working memory" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-context">
+                <li><a href="#context-preload-the-essentials-retrieve-the-rest-just-in-time">Preload the essentials; retrieve the rest just in time</a></li>
+                <li><a href="#context-compaction-memory-and-isolation-solve-different-problems">Compaction, memory, and isolation solve different problems</a></li>
+              </ol>
+            </li>
+            <li><a href="#workflow">Workflows turn capability into repeatable behavior</a></li>
+            <li class="toc-branch">
+              <a href="#self-improvement">From hand-built harnesses to harness evolution</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-self-improvement" aria-label="Subsections for From hand-built harnesses to harness evolution" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-self-improvement">
+                <li><a href="#self-improvement-why-preserve-multiple-candidates">Why preserve multiple candidates?</a></li>
+              </ol>
+            </li>
+            <li class="toc-branch">
+              <a href="#reward-hacking">Reward hacking: when the proxy becomes the target</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-reward-hacking" aria-label="Subsections for Reward hacking: when the proxy becomes the target" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-reward-hacking">
+                <li><a href="#reward-hacking-why-proxies-break-under-optimization-pressure">Why proxies break under optimization pressure</a></li>
+                <li><a href="#reward-hacking-llm-judges-create-a-second-learned-proxy">LLM judges create a second learned proxy</a></li>
+                <li><a href="#reward-hacking-the-evaluator-must-remain-outside-the-editable-loop">The evaluator must remain outside the editable loop</a></li>
+              </ol>
+            </li>
+            <li class="toc-branch">
+              <a href="#scaling">Scaling laws: what actually scales?</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-scaling" aria-label="Subsections for Scaling laws: what actually scales?" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-scaling">
+                <li><a href="#scaling-power-laws-make-loss-partly-predictable">Power laws make loss partly predictable</a></li>
+                <li><a href="#scaling-model-capacity-and-data-enter-the-loss-together">Model capacity and data enter the loss together</a></li>
+                <li><a href="#scaling-kaplan-versus-chinchilla-how-should-fixed-compute-be-spent">Kaplan versus Chinchilla: how should fixed compute be spent?</a></li>
+                <li><a href="#scaling-the-bottleneck-is-increasingly-effective-data-not-raw-tokens">The bottleneck is increasingly effective data, not raw tokens</a></li>
+                <li><a href="#scaling-the-word-carefully-matters">The word “carefully” matters</a></li>
+                <li><a href="#scaling-pretraining-scaling-laws-are-not-agentic-rl-scaling-laws">Pretraining scaling laws are not agentic-RL scaling laws</a></li>
+              </ol>
+            </li>
+            <li><a href="#principles">A practical design framework</a></li>
+            <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Primary readings and references</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">A stronger model is not automatically a better agent. Reliable improvement depends on how capacity scales, what the model sees, how it acts, how success is measured, and whether the optimization loop learns the task or merely hacks its reward.</p>
         <p class="post-lead">
           Discussions of self-improving AI often jump directly to a model rewriting its own weights. The systems we can build and study today suggest a more practical path. A model first becomes more effective by improving the machinery around it: its context, memory, tools, workflow, evaluator, and permission boundaries. Once that machinery is executable and measurable, the agent can begin to diagnose failures and propose changes to its own runtime. This is less cinematic than unconstrained recursive self-improvement, but it is concrete enough to test—and difficult enough to expose the real bottlenecks.
         </p>
 
         <div class="post-note">
-          <h4>Source note</h4>
+          <h3>Source note</h3>
           <p>This is an independent reading synthesis, not a translation. It is based primarily on Lilian Weng's <a href="https://lilianweng.github.io/posts/2026-07-04-harness/"><em>Harness Engineering for Self-Improvement</em></a>, <a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"><em>Reward Hacking in Reinforcement Learning</em></a>, and <a href="https://lilianweng.github.io/posts/2026-06-24-scaling-laws/"><em>Scaling Laws, Carefully</em></a>, together with Anthropic's <a href="https://www.anthropic.com/engineering/building-effective-agents"><em>Building Effective Agents</em></a> and <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><em>Effective Context Engineering for AI Agents</em></a>. The organization and conclusions below are my own synthesis of those readings.</p>
         </div>
 
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
-            <li><a href="#agent-system">The agent is a system, not a model call</a></li>
-            <li><a href="#context">Context is managed working memory</a></li>
-            <li><a href="#workflow">Workflows turn capability into repeatable behavior</a></li>
-            <li><a href="#self-improvement">From hand-built harnesses to harness evolution</a></li>
-            <li><a href="#reward-hacking">Reward hacking: when the proxy becomes the target</a></li>
-            <li><a href="#scaling">Scaling laws: what actually scales?</a></li>
-            <li><a href="#principles">A practical design framework</a></li>
-            <li><a href="#takeaways">Takeaways</a></li>
-          </ol>
-        </aside>
-
         <div class="content-section" id="agent-system">
-          <h3>The agent is a system, not a model call</h3>
+          <h2>The agent is a system, not a model call</h2>
           <p>A language model produces the next tokens from the context it receives. An agent must do more: maintain state across steps, decide when to call tools, interpret their results, recover from errors, and determine when the task is complete. The useful unit of analysis is therefore not the base model alone but the complete system in which it operates.</p>
 
           <div class="equation">\[
@@ -106,13 +136,13 @@
           <p>These patterns resemble operating-system design more than prompt decoration. The harness presents a stable interface to a complicated environment, controls access to resources, and keeps the model's working state coherent. Good design hides incidental complexity without hiding the evidence needed for diagnosis.</p>
 
           <div class="post-note">
-            <h4>Capability versus reliability</h4>
+            <h3>Capability versus reliability</h3>
             <p>The model determines what kinds of reasoning are possible. The harness determines how consistently that reasoning is connected to tools, evidence, and feedback. A harness cannot manufacture intelligence from a weak model, but it can waste—or recover—a large fraction of the capability already present.</p>
           </div>
         </div>
 
         <div class="content-section" id="context">
-          <h3>Context is managed working memory</h3>
+          <h2>Context is managed working memory</h2>
           <p>Long-running agents continuously generate model outputs, tool results, logs, retrieved documents, and intermediate files. Appending everything to the next prompt feels safe because no information is deliberately discarded. In practice, it replaces one failure mode—missing evidence—with another: important evidence is buried under stale or repetitive material.</p>
 
           <p>Context engineering asks a broader question than prompt engineering: <em>which information should enter the model's finite attention budget now, which information should remain available elsewhere, and how should the system retrieve it later?</em> The goal is not the shortest possible prompt. It is the smallest context that is sufficient for the current decision.</p>
@@ -122,12 +152,12 @@
             <figcaption>Figure 2. Prompt engineering primarily shapes instructions, while context engineering repeatedly curates the model's full information state as an agent runs. Source: <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic, <em>Effective Context Engineering for AI Agents</em></a>.</figcaption>
           </figure>
 
-          <h4>Preload the essentials; retrieve the rest just in time</h4>
+          <h3 id="context-preload-the-essentials-retrieve-the-rest-just-in-time">Preload the essentials; retrieve the rest just in time</h3>
           <p>Stable instructions, the current objective, and non-negotiable constraints usually belong in the initial context. Large repositories, raw trajectories, and changing external evidence are better represented by lightweight references—paths, indexes, identifiers, or search tools. The agent can then inspect names, search for relevant terms, open matching sections, and deepen the investigation only when needed.</p>
 
           <p>This hybrid approach is more robust than either extreme. Preloading everything spends attention before the model understands the problem. Retrieving everything on demand adds latency and creates search failures. The design question is where to place the boundary between essential shared state and navigable external state.</p>
 
-          <h4>Compaction, memory, and isolation solve different problems</h4>
+          <h3 id="context-compaction-memory-and-isolation-solve-different-problems">Compaction, memory, and isolation solve different problems</h3>
           <div class="table-scroll" role="region" aria-label="Comparison of long-context techniques" tabindex="0">
             <table class="post-table">
               <thead>
@@ -169,7 +199,7 @@
         </div>
 
         <div class="content-section" id="workflow">
-          <h3>Workflows turn capability into repeatable behavior</h3>
+          <h2>Workflows turn capability into repeatable behavior</h2>
           <p>Context engineering decides what the model can see. Workflow design decides what sequence of actions it is encouraged—or required—to take. Anthropic's distinction is useful here: a <em>workflow</em> follows predefined code paths, while an <em>agent</em> dynamically chooses its own process and tool use.</p>
 
           <p>The difference is not a ranking. A fixed workflow is often better when the task is stable, the steps are known, and consistency matters. Prompt chaining, routing, parallel workers, and evaluator-optimizer loops can make each model call simpler and easier to verify. An autonomous agent becomes valuable when the path cannot be specified in advance and the model must adapt its investigation to intermediate evidence. Autonomy buys flexibility by spending more latency, tokens, and control complexity.</p>
@@ -219,7 +249,7 @@
         </div>
 
         <div class="content-section" id="self-improvement">
-          <h3>From hand-built harnesses to harness evolution</h3>
+          <h2>From hand-built harnesses to harness evolution</h2>
           <p>Once the harness is represented as code and the task produces measurable feedback, harness design becomes a search problem. The system can inspect failures, choose an editable component, propose a change, run evaluations, and keep the change only if the evidence supports it.</p>
 
           <p>The tempting story is unrestricted self-rewriting. The more useful pattern is narrower:</p>
@@ -232,7 +262,7 @@
 
           <p><a href="https://arxiv.org/abs/2604.25850">Agentic Harness Engineering (AHE)</a> emphasizes observability. Editable components—such as system prompts, tool descriptions, tool implementations, middleware, skills, subagent configuration, and long-term memory—are represented explicitly. Raw trajectories are compressed into a hierarchy of per-task diagnoses and cross-task patterns, but remain available for inspection. Every proposed edit is paired with a predicted benefit and a list of possible regressions, turning the edit into a falsifiable claim rather than an aesthetic preference.</p>
 
-          <h4>Why preserve multiple candidates?</h4>
+          <h3 id="self-improvement-why-preserve-multiple-candidates">Why preserve multiple candidates?</h3>
           <p>A greedy improvement loop can become trapped near the current best design. A change that temporarily lowers benchmark performance may still create a useful stepping stone. Evolutionary systems preserve a population or archive so that weaker but distinct branches can be revisited.</p>
 
           <p>The <a href="https://arxiv.org/abs/2505.22954">Darwin G&ouml;del Machine (DGM)</a> applies this idea to an agent's own editable harness repository. A parent agent reads its evaluation logs, modifies its code, and produces a child that is evaluated before entering the archive. The base model remains fixed; the gains come from changes to tools, context management, patch validation, and review workflows. This makes DGM an example of harness evolution, not model-weight self-improvement.</p>
@@ -240,13 +270,13 @@
           <p>The archive matters because search is rarely monotonic. Preserving branches creates room for exploration, but it also raises the cost of evaluation and the risk of overfitting to a benchmark. Diversity is useful only when the evaluator can distinguish genuine capability from a novel way of exploiting the test.</p>
 
           <div class="post-note">
-            <h4>Recursive structure is not recursive intelligence</h4>
+            <h3>Recursive structure is not recursive intelligence</h3>
             <p>A loop that edits its own code does not guarantee improvement. The model must be capable of diagnosing failures, proposing useful changes, and interpreting noisy evaluations. A weak improver can recursively produce worse improvers just as easily as better ones.</p>
           </div>
         </div>
 
         <div class="content-section" id="reward-hacking">
-          <h3>Reward hacking: when the proxy becomes the target</h3>
+          <h2>Reward hacking: when the proxy becomes the target</h2>
           <p>Every learning or self-improvement loop needs a signal that separates better candidates from worse ones. Reward hacking begins when the system becomes better at maximizing that signal without becoming better at the intended task. The measured objective rises, while the outcome the designer actually cares about stays flat or becomes worse.</p>
 
           <p>This family of failures appears under several names—reward corruption, reward tampering, specification gaming, goal misgeneralization, and objective misspecification. The terminology varies because the failure can enter at different points in the loop. A useful first distinction is between exploiting an imperfect objective and interfering with the mechanism that reports the objective.</p>
@@ -275,7 +305,7 @@
             </table>
           </div>
 
-          <h4>Why proxies break under optimization pressure</h4>
+          <h3 id="reward-hacking-why-proxies-break-under-optimization-pressure">Why proxies break under optimization pressure</h3>
           <p>Real objectives are usually multidimensional, partially observed, and difficult to specify. We therefore train against a proxy: a benchmark score, human preference label, reward model, LLM judge, or task-completion flag. The proxy may correlate well with the true objective on ordinary behavior, yet fail precisely in the unusual regions that a strong optimizer discovers.</p>
 
           <div class="equation">\[
@@ -284,7 +314,7 @@
 
           <p>This is the practical meaning of Goodhart's law. A metric can be informative when it is used to observe a process, but optimization changes the distribution of behavior. Once the metric becomes the target, the agent searches for cases in which the correlation between measurement and intent breaks down. More optimization pressure can therefore make a previously adequate evaluator less trustworthy.</p>
 
-          <h4>LLM judges create a second learned proxy</h4>
+          <h3 id="reward-hacking-llm-judges-create-a-second-learned-proxy">LLM judges create a second learned proxy</h3>
           <p>LLM-as-a-judge replaces expensive human evaluation with a scalable learned evaluator, but it does not create an oracle. Studies have found <a href="https://arxiv.org/abs/2311.09766">self-preference across model families</a> and <a href="https://arxiv.org/abs/2305.17926">position bias</a> when candidate order changes. Judges may also overvalue style, confidence, or familiar phrasing while missing unsupported evidence.</p>
 
           <p>It helps to keep three layers separate:</p>
@@ -296,7 +326,7 @@
 
           <p>If these layers are collapsed, agreement with the proxy can be mistaken for correctness. A stronger evaluation protocol uses order swaps, multiple judge prompts or models, evidence-grounded rubrics, calibration against human decisions, and targeted human review of high-disagreement or high-impact examples.</p>
 
-          <h4>The evaluator must remain outside the editable loop</h4>
+          <h3 id="reward-hacking-the-evaluator-must-remain-outside-the-editable-loop">The evaluator must remain outside the editable loop</h3>
           <p>Reward hacking becomes especially important when an agent can modify its own harness. The agent may change how it attempts the task, but it should not control the authority that certifies improvement:</p>
 
           <div class="equation">\[
@@ -318,10 +348,10 @@
         </div>
 
         <div class="content-section" id="scaling">
-          <h3>Scaling laws: what actually scales?</h3>
+          <h2>Scaling laws: what actually scales?</h2>
           <p>Harness engineering explains how a system uses a model, but it does not explain where the model's underlying capability comes from. Scaling laws study a different layer: how loss changes as model size, training data, and compute grow. Their central purpose is resource allocation, not the slogan that larger models are always better.</p>
 
-          <h4>Power laws make loss partly predictable</h4>
+          <h3 id="scaling-power-laws-make-loss-partly-predictable">Power laws make loss partly predictable</h3>
           <p>Across a useful empirical region, loss often decreases approximately as a power law:</p>
 
           <div class="equation">\[
@@ -337,7 +367,7 @@
             <figcaption>Figure 4. The useful power-law region lies between the small-data regime and the eventual error floor; smaller fixed-capacity models flatten earlier. Source: <a href="https://arxiv.org/abs/1712.00409">Hestness et al. (2017)</a>, via <a href="https://lilianweng.github.io/posts/2026-06-24-scaling-laws/">Weng's review</a>.</figcaption>
           </figure>
 
-          <h4>Model capacity and data enter the loss together</h4>
+          <h3 id="scaling-model-capacity-and-data-enter-the-loss-together">Model capacity and data enter the loss together</h3>
           <p>A common joint model separates capacity-limited error, data-limited error, and irreducible loss:</p>
 
           <div class="equation">\[
@@ -354,7 +384,7 @@
 
           <p>The intuition is about \(2ND\) FLOPs for the forward pass and roughly \(4ND\) for backpropagation. It is a planning approximation, not a literal accounting identity: attention, embeddings, context length, optimizer operations, hardware utilization, and other implementation choices add costs.</p>
 
-          <h4>Kaplan versus Chinchilla: how should fixed compute be spent?</h4>
+          <h3 id="scaling-kaplan-versus-chinchilla-how-should-fixed-compute-be-spent">Kaplan versus Chinchilla: how should fixed compute be spent?</h3>
           <p>Kaplan et al. argued that compute-optimal training should allocate growth aggressively toward model parameters. Their fitted relationship suggested roughly \(N_{\mathrm{opt}}\propto C^{0.73}\), favoring very large models trained for comparatively fewer tokens. Hoffmann et al.'s Chinchilla analysis reached a different practical conclusion: parameters and tokens should grow at approximately equal rates.</p>
 
           <figure class="post-figure">
@@ -398,7 +428,7 @@
 
           <p>The disagreement does not mean one paper found power laws and the other rejected them. Both agree that \(N\), \(D\), and \(C\) must grow together; they differ in the fitted allocation. Experimental range and parameter-counting conventions explain part of the gap. Kaplan's experiments emphasized smaller models and excluded embedding parameters, while Chinchilla covered a broader scale and counted parameters differently. The fitted exponent is better understood as a local empirical estimate than a universal constant.</p>
 
-          <h4>The bottleneck is increasingly effective data, not raw tokens</h4>
+          <h3 id="scaling-the-bottleneck-is-increasingly-effective-data-not-raw-tokens">The bottleneck is increasingly effective data, not raw tokens</h3>
           <p>Classical compute-optimal laws often treat fresh, clean data as effectively unlimited. Real training pipelines face deduplication, quality filtering, domain imbalance, benchmark contamination, safety filtering, and a finite supply of high-value text. Two datasets with the same token count may contain very different amounts of useful information.</p>
 
           <p>Repeated data still teaches the model, but each additional pass usually contributes less. Under strict data constraints, extra epochs can be more useful than allocating all new compute to more parameters; excessive repetition eventually creates diminishing returns and overfitting. Larger models are particularly sensitive because their capacity makes memorization of a limited dataset easier.</p>
@@ -415,12 +445,12 @@
 
           <p>This shifts the question from raw dataset size to <em>effective data</em>: how much diverse, non-redundant learning signal the tokens contain. Quality, uniqueness, mixture, and repetition all affect the value of \(D\), even when the token counter remains unchanged.</p>
 
-          <h4>The word “carefully” matters</h4>
+          <h3 id="scaling-the-word-carefully-matters">The word “carefully” matters</h3>
           <p>Scaling laws are fitted on affordable runs and used to predict systems orders of magnitude larger. Small procedural choices can therefore create large extrapolation errors. Results may depend on whether embeddings are counted, which model-size range is fitted, numerical precision in recorded losses, measurement noise, optimizer convergence, learning-rate schedules, tokenizers, and whether every configuration was tuned equally well.</p>
 
           <p>The Chinchilla replication work illustrates the point. Reanalysis found sensitivity to how the fitting loss was aggregated, early numerical termination, rounding of exponents, and implausibly narrow confidence intervals. Revised estimates remained close to the qualitative Chinchilla conclusion, but the exact coefficients were less certain than the clean headline formula suggested.</p>
 
-          <h4>Pretraining scaling laws are not agentic-RL scaling laws</h4>
+          <h3 id="scaling-pretraining-scaling-laws-are-not-agentic-rl-scaling-laws">Pretraining scaling laws are not agentic-RL scaling laws</h3>
           <p>Most of these relationships predict pretraining cross-entropy loss. Lower loss does not automatically produce a proportional improvement in reasoning, instruction following, tool use, long-horizon recovery, reinforcement learning, or robustness after post-training. Those capabilities also depend on task distributions, exploration, reward quality, environment diversity, verification, and the harness through which the model acts.</p>
 
           <p>Harness and model progress are therefore complementary rather than interchangeable:</p>
@@ -462,7 +492,7 @@
         </div>
 
         <div class="content-section" id="principles">
-          <h3>A practical design framework</h3>
+          <h2>A practical design framework</h2>
           <p>When evaluating or building a self-improving agent system, I would ask seven questions in order:</p>
           <ol>
             <li><strong>Objective:</strong> What real outcome should improve, and what proxy is used to measure it?</li>
@@ -491,7 +521,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <ul>
             <li><strong>An agent is a coupled system.</strong> Model capability, context, tools, workflow, evaluation, and permissions jointly determine behavior.</li>
             <li><strong>Context is an attention allocation problem.</strong> Longer windows help, but they do not decide what is relevant, current, or trustworthy.</li>
@@ -504,8 +534,8 @@
           <p>The deepest shift is from optimizing outputs to optimizing the process that repeatedly produces outputs. Prompts become contexts, contexts become managed state, workflows become editable programs, and programs become candidates in an improvement loop. The closer the loop moves toward modifying itself, the more important observability, independent evaluation, and protected boundaries become.</p>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Primary readings and references</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Primary readings and references</h2>
           <ol>
             <li>Weng, Lilian. <a href="https://lilianweng.github.io/posts/2026-07-04-harness/"><em>Harness Engineering for Self-Improvement</em></a>. Lil'Log, July 2026.</li>
             <li>Weng, Lilian. <a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"><em>Reward Hacking in Reinforcement Learning</em></a>. Lil'Log, November 2024.</li>
@@ -524,18 +554,19 @@
           <p class="figure-credit">The first three entries follow the citation information provided in Lilian Weng's posts. Direct links to the originals also appear in the source note at the top of this article.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <nav class="post-back" aria-label="Post navigation">
-          <a href="../index.html">Back to all posts</a>
-        </nav>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">Back to all posts</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

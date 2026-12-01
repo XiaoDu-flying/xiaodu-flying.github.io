@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Reapplying a block of frozen Transformer layers adds test-time depth without extra tokens. Paired behavioral edits reveal why wider average logit margins can hide new errors—and how to select extra-depth budgets that hold up on held-out decisions.">
+  <meta name="author" content="Zhuoyun Du">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Does Extra Depth Improve Decisions? Evaluating Looped Layers Beyond Score Gaps">
+  <meta property="og:description" content="Why wider average logit margins can coincide with worse paired decisions when looping frozen Transformer layers, and how to select test-time depth under a fixed compute budget.">
+  <meta property="og:url" content="https://xiaodu-flying.github.io/posts/evaluating-test-time-depth/">
+  <meta property="og:image" content="https://xiaodu-flying.github.io/posts/evaluating-test-time-depth/images/protocol-overview.png">
+  <meta property="article:published_time" content="2026-12-01">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Does Extra Depth Improve Decisions? Evaluating Looped Layers Beyond Score Gaps | Zhuoyun Du</title>
+  <link rel="canonical" href="https://xiaodu-flying.github.io/posts/evaluating-test-time-depth/">
+  <link rel="icon" href="../../images/favicon.ico">
+  <link rel="stylesheet" href="../blog.css">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['\\(', '\\)']],
+        displayMath: [['\\[', '\\]']],
+        processEscapes: true
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Does Extra Depth Improve Decisions? Evaluating Looped Layers Beyond Score Gaps</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2026-12-01">December 1, 2026</time> &middot; 14 min read</p>
+        <div class="post-cover">
+          <img src="images/protocol-overview.png" alt="" width="1974" height="568" fetchpriority="high">
+        </div>
+      </header>
+
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#depth-without-tokens">Test-time depth without extra tokens</a></li>
+            <li class="toc-branch">
+              <a href="#paired-geometry">Selective correctness and paired-margin geometry</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-paired-geometry" aria-label="Subsections for Selective correctness and paired-margin geometry" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-paired-geometry">
+                <li><a href="#paired-geometry-decomposing-paired-margins-into-separation-bias-and-clearance">Decomposing paired margins into separation, bias, and clearance</a></li>
+              </ol>
+            </li>
+            <li class="toc-branch">
+              <a href="#box-paradox">Failure mode I: asymmetric drift disguised as separation</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-box-paradox" aria-label="Subsections for Failure mode I: asymmetric drift disguised as separation" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-box-paradox">
+                <li><a href="#box-paradox-persistence-across-layer-windows-and-blend-weights">Persistence across layer windows and blend weights</a></li>
+              </ol>
+            </li>
+            <li class="toc-branch">
+              <a href="#budgeted-selection">Failure mode II: scale inflation under a fixed compute budget</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-budgeted-selection" aria-label="Subsections for Failure mode II: scale inflation under a fixed compute budget" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-budgeted-selection">
+                <li><a href="#budgeted-selection-two-distinct-lessons-from-the-multirc-grid">Two distinct lessons from the MultiRC grid</a></li>
+                <li><a href="#musr-retrospective">Retrospective misranking recurs on MuSR</a></li>
+              </ol>
+            </li>
+            <li><a href="#scope-placement-readout">Agreement, layer placement, and readout format</a></li>
+            <li><a href="#checklist">Practical guidelines for test-time compute</a></li>
+            <li><a href="#boundaries">Scope and open questions</a></li>
+            <li><a href="#sources-title">References</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">Reapplying a block of frozen Transformer layers adds test-time depth without changing weights or decoding extra tokens. Probing that extra computation with matched behavioral edits shows why wider average logit margins can conceal sharp drops in decision reliability—and how to choose replay configurations that survive held-out evaluation.</p>
+        <p class="post-lead">Scaling inference compute does not always mean generating a longer chain of tokens. A growing family of training-free methods increases <em>test-time depth</em> directly inside a pretrained Transformer by reapplying a contiguous block of layers before decoding. When we test whether this extra depth helps a model update its answer when evidence changes—and keep its answer steady when nothing relevant changed—a striking discrepancy appears: <strong>average gold logit margins can widen substantially at the exact same time that paired decision accuracy collapses.</strong></p>
+
+        <div class="post-note">
+          <h3>TL;DR</h3>
+          <ul>
+            <li><strong>Paired behavioral probe:</strong> Rather than scoring isolated prompts, we edit the same anchor input twice—once to preserve the gold answer and once to change it—and measure <em>strict joint accuracy</em> (getting both decisions right on the same underlying state).</li>
+            <li><strong>Asymmetric drift breaks no-op invariance:</strong> On Box entity tracking with Qwen3.8-27B, looping middle layers widens the average gold logit advantage by \(+0.205\) logits yet drops strict joint accuracy from \(158/536\) to \(89/536\) (\(-12.87\text{ pp}\)), because both edits shift toward predicting object absence and flip \(84\) previously correct no-ops wrong.</li>
+            <li><strong>Logit scale distorts hyperparameter selection:</strong> Under a fixed budget of \(+12\) extra layer calls on MultiRC, selecting layers and blend weights by raw margin separation trails selecting by joint accuracy on held-out pairs by \(+3.45\text{ pp}\) on Qwen and \(+1.40\text{ pp}\) on Gemma 4 31B IT—where raw separation picks a heavy blend that doubles logit RMS scale while scoring <em>below</em> a single pass.</li>
+            <li><strong>Measure the target decision directly:</strong> Normalizing logit scale helps, but large margins on easy pairs can still mask errors on hard pairs in an average. Decision-aligned selectors (strict joint accuracy, mean edit accuracy, or calibrated worst-edit probability) avoid both traps, provided evaluation matches the deployment readout format.</li>
+          </ul>
+        </div>
+
+        <div class="content-section" id="depth-without-tokens">
+          <h2>Test-time depth without extra tokens</h2>
+          <p>Suppose you have a frozen pretrained language model and a modest inference budget to spend per query. Instead of spending that budget horizontally on extra reasoning tokens, you can spend it vertically on extra depth: take a contiguous block of layers \(G\), pass the hidden state \(h_0\) through \(G\) once to obtain \(h_1 = G(h_0)\), apply the same frozen block a second time to compute \(G(h_1)\), and pass a convex blend to the remaining layers:</p>
+          <div class="equation">
+            \[
+            h_{\mathrm{mix}} = (1 - \alpha)\,h_1 + \alpha\,G(h_1), \qquad \alpha \in (0, 1].
+            \]
+          </div>
+          <p>Recent work on inner-loop inference and training-free looped Transformers explores variations of this idea to unlock latent multi-hop computation without modifying model weights. Yet even this minimal intervention opens an immediate engineering design space: <em>which layer window should we replay, how wide should it be, and how strongly (\(\alpha\)) should we blend the second pass?</em></p>
+          <p>To answer those questions—or to understand mechanistically what the extra pass is doing—researchers commonly track two signals: benchmark accuracy on standalone questions, and continuous score differences between gold and competing answers (often called <em>logit differences</em> or <em>margin separation</em>). Continuous logit margins are especially appealing on small development splits because they appear smoother and more sensitive than discrete \(0/1\) accuracy.</p>
+          <p>Both shortcuts, however, leave a basic behavioral question unanswered: <strong>does the extra computation actually make the model more responsive to relevant evidence without making it brittle on irrelevant edits?</strong></p>
+
+          <figure class="post-figure">
+            <img src="images/protocol-overview.png" alt="Three-part schematic of the evaluation protocol: constructing a preserving and changing edit from the same anchor inventory, comparing single pass against blended frozen block replay, and locking configurations selected on development pairs for held-out evaluation" width="1974" height="568" loading="eager">
+            <figcaption>Figure 1. Evaluation workflow. (a) Each anchor input is edited twice on the same field so one edit preserves the gold answer and the other changes it under an identical answer menu. (b) Both prompts are scored under a standard single pass and under blended layer replay with fixed weights and readout. (c) Candidate replay settings chosen by continuous margin separation versus strict joint accuracy on labeled development pairs are locked and compared on source-disjoint held-out pairs.</figcaption>
+          </figure>
+        </div>
+
+        <div class="content-section" id="paired-geometry">
+          <h2>Selective correctness and paired-margin geometry</h2>
+          <p>Consider tracking objects across boxes. Suppose an inventory places a magazine in <strong>Box 4</strong>, followed by a conditional removal instruction:</p>
+          <ul>
+            <li><strong>Preserving (no-op) edit:</strong> <em>“If the magazine is in Box 1, remove it from that box.”</em> The condition fails, so the magazine remains in <strong>Box 4</strong> (\(y_0\)).</li>
+            <li><strong>Changing edit:</strong> <em>“If the magazine is in Box 4, remove it from that box.”</em> The condition holds, so the magazine is now <strong>Absent</strong> (\(y_1\)).</li>
+          </ul>
+          <p>A model genuinely implements the conditional removal rule on this inventory only if it predicts <code>Box 4</code> on the first edit <em>and</em> <code>Absent</code> on the second. Reporting aggregate accuracy across unlinked prompts hides whether the model ever gets both sides right on the same state: a heuristic that blindly predicts “absent whenever removal is mentioned” achieves \(100\%\) on changing edits and \(0\%\) on no-ops (\(50\%\) average accuracy) while never following the condition once. Requiring both gold answers to be strict unique maxima in their full option menus defines <strong>strict joint accuracy</strong>, a direct test of <em>selective correctness</em>.</p>
+
+          <h3 id="paired-geometry-decomposing-paired-margins-into-separation-bias-and-clearance">Decomposing paired margins into separation, bias, and clearance</h3>
+          <p>Why would continuous logit margins disagree with selective correctness? Let \(z_y(x)\) denote the native next-token logit assigned to candidate option \(y\) on prompt \(x\). Orient the pairwise logit margin on both edits toward the changed answer \(y_1\):</p>
+          <div class="equation">
+            \[
+            m(x) = z_{y_1}(x) - z_{y_0}(x).
+            \]
+          </div>
+          <p>Write \(m_+\) for the margin on the changing edit (where \(y_1\) is gold, so we want \(m_+ &gt; 0\)) and \(m_0\) for the margin on the preserving edit (where \(y_0\) is gold, so its gold margin against \(y_1\) is \(-m_0\) and we want \(m_0 &lt; 0\)). Two natural coordinates summarize the pair:</p>
+          <div class="equation">
+            \[
+            \kappa = \frac{m_+ - m_0}{2}, \qquad \mu = \frac{m_+ + m_0}{2}.
+            \]
+          </div>
+          <p>Here \(\kappa\) is <strong>raw logit separation</strong>: half the gap between the two edits, or equivalently the average of the two gold margins \(m_+\) and \(-m_0\) against their paired alternatives. Meanwhile, the midpoint \(\mu\) measures a <strong>shared directional preference</strong> toward \(y_1\) (\(\mu &gt; 0\)) or \(y_0\) (\(\mu &lt; 0\)) across both edits.</p>
+          <p>Crucially, getting <em>both</em> paired alternatives right requires clearing zero on whichever side is closer to flipping. That worst-side safety margin—the <strong>clearance</strong> \(C\)—is governed not by \(\kappa\) alone, but by the competition between separation and bias magnitude:</p>
+          <div class="equation">
+            \[
+            C = \min(m_+,\,-m_0) = \kappa - |\mu|.
+            \]
+          </div>
+          <p>In a binary menu, strict joint correctness holds if and only if \(C &gt; 0\) (in larger closed menus, the gold option must also outscore any remaining distractors). Writing \(C = \kappa - |\mu|\) immediately exposes three ways an average of raw \(\kappa\) can mislead:</p>
+          <ol>
+            <li><strong>Shared directional drift (\(|\mu|\) outpaces \(\kappa\)).</strong> If replaying layers pushes \(m_+\) up by \(+0.85\) and also pushes \(m_0\) up by \(+0.44\), raw separation \(\kappa\) increases by \(+0.205\), yet the shared bias \(\mu\) shifts by \(+0.645\)—shrinking clearance \(C\) and pushing preserving edits across \(m_0 = 0\) into error.</li>
+            <li><strong>Pure logit scale inflation.</strong> Multiplying all logits by a constant \(c &gt; 1\) scales \(\kappa \mapsto c\kappa\) without altering a single argmax prediction. When comparing different replay depths or blend weights \(\alpha\), raw separation systematically rewards whichever configuration inflates output logit norm.</li>
+            <li><strong>Cross-example mean compensation.</strong> Even after dividing margins by each configuration's root-mean-square (RMS) scale on development data, averaging across pairs lets huge margins on already-solved examples mask negative clearance on newly broken pairs.</li>
+          </ol>
+        </div>
+
+        <div class="content-section" id="box-paradox">
+          <h2>Failure mode I: asymmetric drift disguised as separation</h2>
+          <p>All three effects show up in controlled experiments on open-weight <strong>Qwen3.8-27B</strong> and <strong>Gemma 4 31B IT</strong> evaluated in <code>bfloat16</code> with fixed prompts, weights, and next-token answer-letter readouts. We first examine Qwen on matched conditional-removal pairs built from the Box entity-tracking benchmark, comparing a standard single pass against replaying a 12-layer middle block (layers <code>24–35</code>, zero-based inclusive) at blend \(\alpha = 0.50\).</p>
+
+          <figure class="post-figure">
+            <img src="images/margin-geometry.svg" alt="Two-panel diagram: left panel shows Qwen Box margins shifting +0.85 logits toward Absent on changing edits and +0.44 logits on preserving no-ops, raising raw separation by +0.205 while flipping 84 no-ops wrong; right panel shows a trajectory in the (m0, m+) plane climbing to a higher iso-kappa line while exiting the shaded m0 < 0 joint-correct quadrant" width="960" height="400" loading="lazy">
+            <figcaption>Figure 2. How raw separation rises while paired decisions degrade. (a) On Qwen Box (\(n = 536\) pairs), replay shifts both edits toward object absence. Because changing edits are already at ceiling in single pass, their \(+0.85\)-logit boost yields zero new correct pairs, whereas the \(+0.44\)-logit drift on no-op edits flips \(84\) previously correct decisions wrong against only \(15\) recoveries. (b) In the \((m_0, m_+)\) plane, any shift with \(\Delta m_+ &gt; \Delta m_0 &gt; 0\) climbs onto a higher \(\text{iso-}\kappa\) contour while moving rightward toward—and across—the \(m_0 = 0\) no-op failure boundary.</figcaption>
+          </figure>
+
+          <p>Look solely at raw logit separation in Table 1 and middle-layer replay looks convincingly helpful: \(\kappa\) increases by \(+0.205\) logits on the original \(536\) pairs (\(95\%\) paired inventory-bootstrap CI \([+0.167, +0.241]\)) and by \(+0.143\) logits on a fresh replication cohort of \(1{,}012\) inventories (\([+0.119, +0.167]\)). Look at actual decisions, however, and strict joint accuracy drops from \(158\) to \(89\) pairs (\(-12.87\text{ pp}\)) on the original cohort and from \(224\) to \(137\) (\(-8.60\text{ pp}\)) on the fresh inventories.</p>
+
+          <div class="table-scroll" role="region" aria-label="Qwen Box entity-tracking score geometry and decision outcomes" tabindex="0">
+            <table class="post-table">
+              <thead>
+                <tr>
+                  <th scope="col">Metric (replay &minus; single pass)</th>
+                  <th scope="col">Original cohort (\(n = 536\))</th>
+                  <th scope="col">Fresh inventories (\(n = 1{,}012\))</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Raw separation \(\Delta\kappa\) (logits)</th><td><strong>+0.205</strong> \([+0.167, +0.241]\)</td><td><strong>+0.143</strong> \([+0.119, +0.167]\)</td></tr>
+                <tr><th scope="row">RMS-normalized separation \(\Delta\kappa_{\mathrm{RMS}}\)</th><td>&minus;0.040 \([-0.050, -0.031]\)</td><td>&minus;0.063 \([-0.069, -0.057]\)</td></tr>
+                <tr><th scope="row">RMS midpoint magnitude \(\Delta|\mu_{\mathrm{RMS}}|\)</th><td>+0.050 \([+0.040, +0.059]\)</td><td>+0.026 \([+0.019, +0.033]\)</td></tr>
+                <tr><th scope="row">Strict joint correct pairs</th><td>\(158 \to 89\)</td><td>\(224 \to 137\)</td></tr>
+                <tr><th scope="row">Strict joint accuracy change (pp)</th><td><strong>&minus;12.87</strong> \([-16.54, -9.35]\)</td><td><strong>&minus;8.60</strong> \([-10.87, -6.32]\)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Decomposing the margins explains every lost point. Effective removals are already \(100\%\) accurate in single pass, so pushing \(m_+\) up by \(+0.85\) logits buys no decision gain—it simply pads an already sufficient margin. Meanwhile, pushing \(m_0\) up by \(+0.44\) logits drives \(84\) previously correct no-op edits across zero into false removals (against \(15\) recoveries; \(115\) new no-op errors vs. \(28\) recoveries in the fresh cohort). Once margins are normalized by configuration-specific RMS fitted on archived development groups, geometry and behavior align: normalized separation \(\kappa_{\mathrm{RMS}}\) falls, normalized bias \(|\mu_{\mathrm{RMS}}|\) grows, and mean normalized clearance shrinks by \(0.090\) units.</p>
+
+          <h3 id="box-paradox-persistence-across-layer-windows-and-blend-weights">Persistence across layer windows and blend weights</h3>
+          <p>Is this an artifact of one unlucky middle block? Sweeping three 12-layer windows (<code>16–27</code>, <code>24–35</code>, and <code>32–43</code>) across \(\alpha \in \{0.25, 0.50\}\) shows the exact same four-sign signature (\(\Delta\kappa &gt; 0\), \(\Delta\kappa_{\mathrm{RMS}} &lt; 0\), \(\Delta|\mu_{\mathrm{RMS}}| &gt; 0\), and \(\Delta\text{Joint} &lt; -3\text{ pp}\)) at \(\alpha = 0.50\) in every window, as well as at <code>32–43</code> under \(\alpha = 0.25\):</p>
+
+          <div class="table-scroll" role="region" aria-label="Placement and blend sweep on 536 Qwen Box pairs" tabindex="0">
+            <table class="post-table">
+              <thead>
+                <tr>
+                  <th scope="col">Replayed layers</th>
+                  <th scope="col">Blend \(\alpha\)</th>
+                  <th scope="col">Raw \(\Delta\kappa\)</th>
+                  <th scope="col">RMS \(\Delta\kappa\)</th>
+                  <th scope="col">RMS \(\Delta|\mu|\)</th>
+                  <th scope="col">Joint change (pp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">16–27</th><td>0.25</td><td>+0.001</td><td>&minus;0.035</td><td>+0.032</td><td>&minus;14.74</td></tr>
+                <tr><th scope="row">16–27</th><td>0.50</td><td>+0.105</td><td>&minus;0.055</td><td>+0.054</td><td>&minus;18.47</td></tr>
+                <tr><th scope="row">24–35 (reference)</th><td>0.25</td><td>&minus;0.109</td><td>&minus;0.019</td><td>+0.030</td><td>&minus;10.63</td></tr>
+                <tr><th scope="row">24–35 (reference)</th><td>0.50</td><td>+0.205</td><td>&minus;0.040</td><td>+0.050</td><td>&minus;12.87</td></tr>
+                <tr><th scope="row">32–43</th><td>0.25</td><td>+0.085</td><td>&minus;0.019</td><td>+0.030</td><td>&minus;11.01</td></tr>
+                <tr><th scope="row">32–43</th><td>0.50</td><td>+0.270</td><td>&minus;0.036</td><td>+0.051</td><td>&minus;14.37</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="post-example">
+            <h3>Control check: prompt wording flips both the baseline regime and the replay effect</h3>
+            <p>Across \(424\) separate inventories, we hold the inventory state, question, option menu, and gold answers fixed while rephrasing only the conditional command from <em>“if the object is in the box, remove it from that box”</em> to <em>“remove the object only if you find it in the box.”</em></p>
+            <p>That surface wording change shifts single-pass correctness across the anchor and both edits by \(+83.73\) percentage points (from \(57/424\) to \(412/424\)), moving Qwen out of its high-false-removal regime before any extra depth is applied. Under the original phrasing, replay lowers three-way correctness from \(57\) to \(29\); under the explicit <em>“only if”</em> phrasing, replay raises it from \(412\) to \(421\)—an interaction of <strong>\(+8.73\text{ pp}\)</strong> (\(95\%\) CI \([5.42, 12.26]\)). Extra depth is not an unconditional reasoning amplifier: whether looping layers hurts or helps depends strongly on the behavioral prior induced by the prompt.</p>
+          </div>
+        </div>
+
+        <div class="content-section" id="budgeted-selection">
+          <h2>Failure mode II: scale inflation under a fixed compute budget</h2>
+          <p>Suppose we now move to a realistic model-selection workflow. Whenever we re-execute a 12-layer block once per input sequence, we spend a fixed budget of <strong>12 extra layer calls</strong> relative to a single pass (at any blend \(\alpha &gt; 0\)). Given a labeled development set and a grid of candidate 12-layer replay configurations, what happens if we pick our production setting using raw logit separation versus strict joint accuracy?</p>
+          <p>We test this prospectively on <strong>MultiRC</strong> candidate-answer verification, where paired edits modify a proposed answer for a fixed passage and question so that one candidate is true and its minimal edit is false. Every selector observes the exact same \(188\) labeled development pairs (\(69\) paragraphs) across a locked pool crossing three 12-layer windows with \(\alpha \in \{0.25, 0.50, 0.75\}\) (plus single pass). Locked choices are then evaluated on \(927\) held-out pairs from \(275\) disjoint paragraphs, averaging across both option orders with \(20{,}000\) paired paragraph-cluster bootstrap draws.</p>
+
+          <figure class="post-figure">
+            <img src="images/multirc-budget.svg" alt="Two-panel chart: left panel compares MultiRC held-out strict joint accuracy across single pass, raw separation, RMS separation, and strict joint accuracy selectors on Gemma 4 31B IT and Qwen3.8-27B; right panel shows that inside Gemma layers 30-41, raising alpha from 0.25 to 0.75 doubles development margin RMS from 4.72 to 9.42 while reducing held-out joint accuracy from 74.54% to 73.14%" width="960" height="390" loading="lazy">
+            <figcaption>Figure 3. Fixed-budget configuration selection on MultiRC (\(+12\) extra layer calls per input). (a) Selecting by strict joint accuracy outperforms selecting by raw separation on held-out pairs by \(+1.40\text{ pp}\) on Gemma and \(+3.45\text{ pp}\) on Qwen. (b) Within Gemma layers <code>30–41</code>, increasing \(\alpha\) from \(0.25\) to \(0.75\) nearly doubles development logit RMS (\(4.72 \to 9.42\)), causing raw separation to pick a heavy blend that underperforms even the zero-extra-cost single pass.</figcaption>
+          </figure>
+
+          <div class="table-scroll" role="region" aria-label="MultiRC held-out strict joint accuracy by selection criterion" tabindex="0">
+            <table class="post-table">
+              <thead>
+                <tr>
+                  <th scope="col">Setting or selector</th>
+                  <th scope="col">Extra calls</th>
+                  <th scope="col">Gemma 4 31B IT joint (%)</th>
+                  <th scope="col">Gemma choice</th>
+                  <th scope="col">Qwen3.8-27B joint (%)</th>
+                  <th scope="col">Qwen choice</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Single pass</th><td>0</td><td>74.00</td><td>&mdash;</td><td>70.28</td><td>&mdash;</td></tr>
+                <tr><th scope="row">Raw separation \(\kappa\)</th><td>12</td><td>73.14</td><td><code>30–41, 0.75</code></td><td>71.57</td><td><code>24–35, 0.75</code></td></tr>
+                <tr><th scope="row">RMS separation \(\kappa_{\mathrm{RMS}}\)</th><td>12</td><td>73.41</td><td><code>22–33, 0.25</code></td><td><strong>75.03</strong></td><td><code>32–43, 0.75</code></td></tr>
+                <tr><th scope="row">Strict joint accuracy</th><td>12</td><td><strong>74.54</strong></td><td><code>30–41, 0.25</code></td><td><strong>75.03</strong></td><td><code>32–43, 0.75</code></td></tr>
+                <tr><th scope="row">Joint minus raw (pp)</th><td>0 diff</td><td colspan="2"><strong>+1.40</strong> \([0.65, 2.20]\)</td><td colspan="2"><strong>+3.45</strong> \([1.86, 5.09]\)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="budgeted-selection-two-distinct-lessons-from-the-multirc-grid">Two distinct lessons from the MultiRC grid</h3>
+          <p><strong>1. Raw separation systematically chases high-RMS blends.</strong> On Gemma, raw separation and joint accuracy actually pick the exact same layer band (<code>30–41</code>), isolating the role of blend strength \(\alpha\). Raising \(\alpha\) from \(0.25\) to \(0.75\) nearly doubles development margin RMS from \(4.72\) to \(9.42\) logits. Raw separation rewards that \(2\times\) scale expansion—yet on held-out paragraphs, the heavier blend scores \(73.14\%\), losing \(1.40\text{ pp}\) to the lighter blend (\(74.54\%\)) and falling \(0.86\text{ pp}\) <em>below</em> the zero-extra-call single pass (\(74.00\%\)). On Qwen, dividing margins by development RMS reranks the bands at \(\alpha = 0.75\) from <code>24–35</code> to <code>32–43</code> and recovers the full \(+3.45\text{ pp}\) gap.</p>
+
+          <p><strong>2. Scale normalization still leaves mean compensation open.</strong> Notice that on Gemma, RMS separation chooses <code>22–33, 0.25</code> (\(73.41\%\)), still trailing strict joint accuracy (\(74.54\%\)). Why? On the held-out set, <code>22–33, 0.25</code> genuinely achieves a <em>higher</em> mean normalized clearance than <code>30–41, 0.25</code> (\(0.434\) vs. \(0.423\)), yet leaves <em>fewer</em> pairs with strictly positive clearance (\(C &gt; 0\)). Wide margins on confident pairs subsidize sign flips on borderline pairs when averaged linearly. By contrast, two bounded criteria that saturate or focus on the weaker edit—<strong>mean edit accuracy</strong> and <strong>out-of-fold temperature-calibrated minimum gold probability</strong>—select the exact same optimal settings as strict joint accuracy on both models.</p>
+
+          <div class="post-note">
+            <h3>More development labels do not rescue a misspecified selector</h3>
+            <p>One might wonder whether raw separation only struggles on small development splits. Drawing \(200\) paragraph-preserving development subsets at target sizes from \(32\) to \(128\) pairs tests this directly. As development size grows from \(32\) to \(128\) pairs, the mean held-out shortfall (relative to the best setting on the test panel) drops sharply for joint selection—from \(1.49\) to \(0.11\text{ pp}\) on Qwen and from \(1.22\) to \(0.78\text{ pp}\) on Gemma. For raw separation, the shortfall changes by at most \(0.01\text{ pp}\) in either model (staying near \(3.45\text{ pp}\) on Qwen and \(1.40\text{ pp}\) on Gemma). Collecting more calibration data reduces variance, not objective bias.</p>
+          </div>
+
+          <h3 id="musr-retrospective">Retrospective misranking recurs on MuSR</h3>
+          <p>Comparing the same selectors retrospectively across six 12-layer windows at \(\alpha = 0.50\) on <strong>MuSR</strong> multistep soft reasoning (\(64\) development groups, \(384\) held-out narrative groups per model) shows even larger selection penalties: raw separation trails strict joint accuracy by <strong>\(+4.69\text{ pp}\)</strong> on Qwen (<code>24–35</code> vs. <code>36–47</code>, \(27.73\% \to 32.42\%\)) and <strong>\(+8.85\text{ pp}\)</strong> on Gemma (<code>4–15</code> vs. <code>22–33</code>, \(38.02\% \to 46.88\%\)), with both intervals remaining strictly positive under Bonferroni adjustment across the six-contrast family. Both RMS separation and mean edit accuracy again recover the joint-accuracy windows on both models—though on Qwen, the gap flips sign across the two option orders (\(+12.24\text{ pp}\) vs. \(-2.86\text{ pp}\)), underscoring why paired evaluations should randomize or average option order rather than trusting a single menu layout.</p>
+
+          <figure class="post-figure">
+            <img src="images/retrospective-gaps.png" alt="Forest plot of retrospective held-out strict joint accuracy differences (joint-selected minus raw-selected) across six 12-layer windows at blend 0.50: MuSR Qwen +4.69 pp (27.73% to 32.42%), MuSR Gemma +8.85 pp (38.02% to 46.88%), and CLadder Qwen 0.00 pp identical window (60.71%)" width="2304" height="704" loading="lazy">
+            <figcaption>Figure 4. Retrospective selection across six 12-layer windows at \(\alpha = 0.50\). Thick bars show paired \(95\%\) source-cluster bootstrap intervals; thin bars retain family-wise Bonferroni adjustment. On MuSR, raw separation selects inferior windows in both models; on Qwen&ndash;CLadder causal evidence edits, all five selectors agree on layers <code>24–35</code>.</figcaption>
+          </figure>
+        </div>
+
+        <div class="content-section" id="scope-placement-readout">
+          <h2>Agreement, layer placement, and readout format</h2>
+          <p>A useful diagnostic framework should also clarify <em>when</em> simple score gaps work and where other architectural knobs dominate. Extending paired tests across <strong>CLadder</strong> (causal probability edits), <strong>CondaQA</strong> (negation edits), <strong>CLIMATE-FEVER</strong>, and <strong>BBH</strong> highlights three broader regularities:</p>
+
+          <ol>
+            <li><strong>Selectors can agree when replay cleanly separates evidence without inflating scale.</strong> On Qwen&ndash;CLadder, where paired edits alter a probability in causal evidence rather than rewriting a proposed candidate answer, all five selection criteria pick layers <code>24–35</code> (\(60.71\%\) strict joint accuracy; Figure 4), and replay improves both raw separation (\(+0.618\)), RMS separation (\(+0.074\)), midpoint balance (\(-0.040\)), and joint accuracy (\(+8.33\text{ pp}\)). Similarly, on \(866\) CondaQA pairs, fixed Qwen replay increases raw separation (\(+0.360\) logits) alongside a \(+2.37\text{ pp}\) gain in joint accuracy.</li>
+            <li><strong>Across tasks and models, the sign of raw \(\Delta\kappa\) leaves the behavioral outcome open.</strong> Table 4 illustrates virtually every sign combination under fixed middle-layer replay: raw \(\kappa\) can rise while joint accuracy rises (Qwen&ndash;CLadder), rise while joint accuracy falls (Qwen&ndash;MuSR and Qwen&ndash;BBH), or fall while joint accuracy rises by \(+10.16\text{ pp}\) because RMS separation improves and shared bias shrinks (Gemma&ndash;MuSR).</li>
+          </ol>
+
+          <div class="table-scroll" role="region" aria-label="Cross-task comparison of fixed middle-layer replay against single pass" tabindex="0">
+            <table class="post-table">
+              <thead>
+                <tr>
+                  <th scope="col">Dataset</th>
+                  <th scope="col">Model (fixed middle replay)</th>
+                  <th scope="col">Raw \(\Delta\kappa\)</th>
+                  <th scope="col">RMS \(\Delta\kappa\)</th>
+                  <th scope="col">RMS \(\Delta|\mu|\)</th>
+                  <th scope="col">Joint count</th>
+                  <th scope="col">Joint change (pp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">CLadder</th><td>Qwen (<code>24–35, 0.50</code>)</td><td>+0.618</td><td>+0.074</td><td>&minus;0.040</td><td>\(88 \to 102\)</td><td><strong>+8.33</strong></td></tr>
+                <tr><th scope="row">CLadder</th><td>Gemma (<code>22–33, 0.50</code>)</td><td>&minus;4.584</td><td>&minus;0.288</td><td>+0.299</td><td>\(126 \to 61\)</td><td><strong>&minus;38.69</strong></td></tr>
+                <tr><th scope="row">MuSR</th><td>Qwen (<code>24–35, 0.50</code>)</td><td>+0.253</td><td>&minus;0.019</td><td>&minus;0.016</td><td>\(240 \to 213\)</td><td>&minus;3.52</td></tr>
+                <tr><th scope="row">MuSR</th><td>Gemma (<code>22–33, 0.50</code>)</td><td>&minus;0.137</td><td>+0.125</td><td>&minus;0.076</td><td>\(282 \to 360\)</td><td><strong>+10.16</strong></td></tr>
+                <tr><th scope="row">BBH</th><td>Qwen (<code>24–35, 0.50</code>)</td><td>+0.211</td><td>+0.010</td><td>&minus;0.007</td><td>\(2{,}714 \to 2{,}654\)</td><td>&minus;1.03</td></tr>
+                <tr><th scope="row">BBH</th><td>Gemma (<code>22–33, 0.50</code>)</td><td>&minus;1.984</td><td>&minus;0.041</td><td>+0.051</td><td>\(3{,}434 \to 2{,}951\)</td><td>&minus;8.32</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <ol start="3">
+            <li><strong>Layer placement and response format are first-order variables, not implementation details.</strong> Notice Gemma&ndash;CLadder's dramatic \(-38.69\text{ pp}\) collapse when replaying middle layers <code>22–33</code>. In a separate development placement sweep, moving that exact same 12-layer budget to late layers <code>48–59</code> raises original-question accuracy from \(62.74\%\) to \(76.30\%\) and restores paired strict joint accuracy from \(61\) back to \(126/168\) (matching single pass). Even more importantly, optimizing for closed-menu verification does not guarantee gains under open-ended decoding: on BBH, development-selected windows improve paired multiple-choice verification by \(+1.40\text{ pp}\) on Qwen and \(+4.24\text{ pp}\) on Gemma, yet <em>reduce</em> greedy open-response exact match on a separate \(1{,}000\)-question panel by \(-2.90\text{ pp}\) (\([-4.70, -1.10]\)) and \(-5.60\text{ pp}\) (\([-8.20, -3.00]\)), respectively.</li>
+          </ol>
+        </div>
+
+        <div class="content-section" id="checklist">
+          <h2>Practical guidelines for test-time compute</h2>
+          <p>Stepping back from layer replay specifically, these results point to four habits that make test-time compute and latent-reasoning evaluations considerably harder to fool:</p>
+          <ul>
+            <li><strong>Separate budget allocation from budget justification.</strong> Comparing two 12-layer replay configurations isolates <em>how</em> to spend a fixed compute budget; comparing against zero extra layer calls asks <em>whether</em> the compute pays for itself at all. On MultiRC, Qwen's joint-selected replay beats single pass by \(+4.75\text{ pp}\), making the extra calls worthwhile; on Gemma, joint selection beats raw selection by \(+1.40\text{ pp}\) at the 12-call budget, yet improves over single pass by only \(+0.54\text{ pp}\)—a modest return that deployment latency might not justify. Always report both baselines side by side.</li>
+            <li><strong>Pair sensitivity probes with invariance (no-op) probes.</strong> Whenever an intervention is supposed to sharpen multi-step tracking or reasoning, test whether it changes the answer when a condition flips <em>and</em> holds the answer fixed when an irrelevant detail changes. Report changing-edit and preserving-edit error flips separately alongside strict joint accuracy.</li>
+            <li><strong>Use scale-invariant, worst-side-aware selectors—not raw logit averages.</strong> When selecting layers, loop counts, or steering weights on labeled development data, optimize the discrete decision metric (strict joint or mean edit accuracy) or a temperature-calibrated worst-edit probability. Reserve continuous decomposed margins (\(\kappa_{\mathrm{RMS}}, \mu_{\mathrm{RMS}}, C_{\mathrm{RMS}}\)) for diagnosing <em>why</em> decisions moved rather than assuming raw \(\Delta\kappa &gt; 0\) implies progress.</li>
+            <li><strong>Match the evaluation readout to the deployment interface.</strong> A replay band tuned on next-token option letters can degrade multi-token greedy generation on the very same benchmark family. Select and validate under the exact prompt template, option symmetries, and decoding protocol that the deployed system will use.</li>
+          </ul>
+        </div>
+
+        <div class="content-section" id="boundaries">
+          <h2>Scope and open questions</h2>
+          <p>Several boundaries keep these conclusions grounded:</p>
+          <ul>
+            <li><strong>Output geometry versus internal mechanism.</strong> Decomposing paired margins into \(\kappa\), \(\mu\), and \(C\) explains how score shifts translate into decision flips at the readout head, but it does not pinpoint <em>which</em> attention heads or MLP sublayers inside Qwen layers <code>24–35</code> generate the shared drift toward object absence—or why rewriting <em>“if”</em> to <em>“only if”</em> suppresses that drift in single pass. Mechanistic patching across paired no-op and active edits is a natural next step.</li>
+            <li><strong>Finite grids and model scope.</strong> Our controlled comparisons evaluate finite 6-, 12-, and 18-layer grids and closed-menu readouts across two public open-weight models (Qwen3.8-27B and Gemma 4 31B IT). Adaptive per-token halting, learned loop routers, or models explicitly pretrained with recurrent depth may exhibit smoother score-to-decision coupling.</li>
+            <li><strong>Candidate edits versus passage edits.</strong> Our prospective MultiRC and retrospective MuSR selection studies edit proposed candidate answers for a fixed narrative; mapping how strongly scale-induced misranking appears under purely passage-side counterfactual edits across broader tasks remains open.</li>
+            <li><strong>Layer calls versus wall-clock cost.</strong> Counting extra layer applications provides a clean, hardware-independent unit for matching depth budgets within a model, but actual wall-clock latency, FLOPs, and KV-cache interactions during autoregressive generation require direct systems profiling.</li>
+          </ul>
+        </div>
+
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">References</h2>
+          <ol>
+            <li>Jonathan Lys, Vincent Gripon, Bastien Pasdeloup, Axel Marmoret, Lukas Mauch, Fabien Cardinaux, and Ghouthi Boukli Hacene. <a href="https://arxiv.org/abs/2602.14759">Inner Loop Inference for Pretrained Transformers: Unlocking Latent Capabilities Without Training</a>. arXiv:2602.14759, 2026.</li>
+            <li>Lizhang Chen, Jonathan Li, Chen Liang, Ni Lao, and Qiang Liu. <a href="https://arxiv.org/abs/2605.23872">Training-Free Looped Transformers</a>. arXiv:2605.23872, 2026.</li>
+            <li>Rhea Sanjay Sukthanker and Pashmina Cameron. <a href="https://arxiv.org/abs/2610.42030">There Is No Free Loop: When Does Looping a Trained Model Pay for Its Inference Compute?</a> arXiv:2610.42030, 2026.</li>
+            <li>Zilu Tang, Qiao Zhao, Gabriel Franco, Derry Tanti Wijaya, Aaron Mueller, Sebastian Schuster, and Najoung Kim. <a href="https://proceedings.mlr.press/v306/tang26ah.html">Do Language Models Track Entities Across State Changes?</a> ICML, 2026.</li>
+            <li>Kevin Wang, Alexandre Variengien, Arthur Conmy, Buck Shlegeris, and Jacob Steinhardt. <a href="https://openreview.net/forum?id=rvi3Wa768B-">Interpretability in the Wild: A Circuit for Indirect Object Identification in GPT-2 Small</a>. ICLR, 2023.</li>
+            <li>Matt Gardner, Yoav Artzi, Victoria Basmov, Jonathan Berant, Ben Bogin, Sihao Chen, Pradeep Dasigi, Dheeru Dua, Yanai Elazar, Ananth Gottumukkala, et al. <a href="https://aclanthology.org/2020.findings-emnlp.117/">Evaluating Models' Local Decision Boundaries via Contrast Sets</a>. Findings of EMNLP, 2020.</li>
+            <li>Marco Tulio Ribeiro, Tongshuang Wu, Carlos Guestrin, and Sameer Singh. <a href="https://aclanthology.org/2020.acl-main.442/">Beyond Accuracy: Behavioral Testing of NLP Models with CheckList</a>. ACL, 2020.</li>
+            <li>Daniel Khashabi, Snigdha Chaturvedi, Michael Roth, Shyam Upadhyay, and Dan Roth. <a href="https://aclanthology.org/N18-1023/">Looking Beyond the Surface: A Challenge Set for Reading Comprehension over Multiple Sentences</a>. NAACL-HLT, 2018.</li>
+            <li>Zayne Sprague, Xi Ye, Kaj Bostrom, Swarat Chaudhuri, and Greg Durrett. <a href="https://arxiv.org/abs/2310.16049">MuSR: Testing the Limits of Chain-of-Thought with Multistep Soft Reasoning</a>. ICLR, 2024.</li>
+            <li>Zhijing Jin, Yuen Chen, Felix Leeb, Luigi Gresele, Ojasv Kamal, Zhiheng Lyu, Kevin Blin, Fernando Gonzalez Adauto, Max Kleiman-Weiner, Mrinmaya Sachan, and Bernhard Sch&ouml;lkopf. <a href="https://doi.org/10.52202/075280-1353">CLadder: Assessing Causal Reasoning in Language Models</a>. NeurIPS, 2023.</li>
+            <li>Mirac Suzgun, Nathan Scales, Nathanael Sch&auml;rli, Sebastian Gehrmann, Yi Tay, Hyung Won Chung, Aakanksha Chowdhery, Quoc V. Le, Ed H. Chi, Denny Zhou, and Jason Wei. <a href="https://aclanthology.org/2023.findings-acl.824/">Challenging BIG-Bench Tasks and Whether Chain-of-Thought Can Solve Them</a>. Findings of ACL, 2023.</li>
+          </ol>
+          <p class="figure-credit">All experiments, paired bootstrap intervals, and figures in this research note were produced by the author using public Qwen3.8-27B and Gemma 4 31B IT checkpoints in bfloat16.</p>
+        </div>
+
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+
+          <p class="post-back"><a href="../index.html">&larr; Back to Posts</a></p>
+        </footer>
+      </div>
+    </article>
+  </main>
+
+  <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
+</body>
+</html>

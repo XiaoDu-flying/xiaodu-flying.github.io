@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A systems-oriented guide to Google's Agents white paper: models, tools, orchestration, function calling, data stores, and targeted learning.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Agents from Google: A Systems View of Models, Tools, and Orchestration">
   <meta property="og:description" content="A systems-oriented guide to what turns a language model into an agent and how tool interfaces shape control, data flow, and reliability.">
@@ -16,62 +17,76 @@
   <title>Agents from Google: A Systems View | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/agents-from-google/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Reading Notes</p>
-          <h2 class="post-title">Agents from Google: A Systems View of Models, Tools, and Orchestration</h2>
-          <p class="post-deck">A systems-oriented guide to what turns a language model into an agent, how tool interfaces shape control and data flow, and where learning enters the architecture.</p>
-          <p class="post-meta"><time datetime="2024-09-30">September 30, 2024</time> | 8 min read | Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Agents from Google: A Systems View of Models, Tools, and Orchestration</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2024-09-30">September 30, 2024</time> &middot; 8 min read</p>
+        <div class="post-cover">
+          <img src="images/agent-architecture.png" alt="" width="950" height="450" fetchpriority="high">
+        </div>
+      </header>
 
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
+            <li><a href="#what-is-an-agent">What is an agent?</a></li>
+            <li class="toc-branch">
+              <a href="#three-components">The three core components</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-three-components" aria-label="Subsections for The three core components" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-three-components">
+                <li><a href="#three-components-the-model">The model</a></li>
+                <li><a href="#three-components-the-tools">The tools</a></li>
+                <li><a href="#three-components-the-orchestration-layer">The orchestration layer</a></li>
+              </ol>
+            </li>
+            <li><a href="#agents-vs-models">Agents vs. models</a></li>
+            <li class="toc-branch">
+              <a href="#tools">Tools as the interface to the world</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-tools" aria-label="Subsections for Tools as the interface to the world" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-tools">
+                <li><a href="#tools-extensions-standardized-agent-side-api-access">Extensions: standardized, agent-side API access</a></li>
+                <li><a href="#tools-functions-model-generated-intent-client-side-execution">Functions: model-generated intent, client-side execution</a></li>
+                <li><a href="#tools-data-stores-grounding-with-dynamic-knowledge">Data Stores: grounding with dynamic knowledge</a></li>
+                <li><a href="#tools-choosing-among-the-three">Choosing among the three</a></li>
+              </ol>
+            </li>
+            <li><a href="#targeted-learning">Targeted learning</a></li>
+            <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Sources</a></li>
+          </ol>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">A systems-oriented guide to what turns a language model into an agent, how tool interfaces shape control and data flow, and where learning enters the architecture.</p>
         <p class="post-lead">
           A language model can reason about a request, but reasoning alone does not let it inspect a private database, reserve a flight, or continue working across multiple turns. Google's <em>Agents</em> white paper offers a compact systems view of the missing pieces. Its central claim is architectural: an agent is not simply a more capable model. It is an application that combines a model, a set of tools, and an orchestration loop to observe, decide, and act toward a goal.
         </p>
 
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
-            <li><a href="#what-is-an-agent">What is an agent?</a></li>
-            <li><a href="#three-components">The three core components</a></li>
-            <li><a href="#agents-vs-models">Agents vs. models</a></li>
-            <li><a href="#tools">Tools as the interface to the world</a></li>
-            <li><a href="#targeted-learning">Targeted learning</a></li>
-            <li><a href="#takeaways">Takeaways</a></li>
-          </ol>
-        </aside>
-
         <div class="content-section" id="what-is-an-agent">
-          <h3>What is an agent?</h3>
+          <h2>What is an agent?</h2>
           <p>
             An agent is an application that pursues a goal by observing its environment and acting through the tools available to it. The important word is <em>pursues</em>. Rather than waiting for a human to prescribe every step, the system can choose a next action, inspect the result, and revise its plan.
           </p>
@@ -81,7 +96,7 @@
         </div>
 
         <div class="content-section" id="three-components">
-          <h3>The three core components</h3>
+          <h2>The three core components</h2>
           <p>The white paper divides a basic agent into three cooperating parts:</p>
 
           <figure class="post-figure">
@@ -89,7 +104,7 @@
             <figcaption>Figure 1. A general agent runtime. Adapted from Google, <em>Agents</em>.</figcaption>
           </figure>
 
-          <h4>The model</h4>
+          <h3 id="three-components-the-model">The model</h3>
           <p>
             The model serves as the central decision maker. Depending on the application, an agent may use one or several language models: small or large, general-purpose or specialized, text-only or multimodal. Reasoning frameworks such as ReAct, Chain-of-Thought, and Tree-of-Thoughts can help the model decompose a task and select an action.
           </p>
@@ -97,19 +112,19 @@
             One important caveat is that the base model is rarely trained for the exact combination of tools and orchestration used by a particular agent. The runtime must therefore communicate its local interface through instructions, tool schemas, and examples. Model capability matters, but so does the clarity of the system around it.
           </p>
 
-          <h4>The tools</h4>
+          <h3 id="three-components-the-tools">The tools</h3>
           <p>
             Tools connect the agent's internal reasoning to external information and actions. They can retrieve current or private data, execute code, call an API, or trigger a real-world operation. Without tools, even a highly capable model remains bounded by its training data and the information placed in its context window.
           </p>
 
-          <h4>The orchestration layer</h4>
+          <h3 id="three-components-the-orchestration-layer">The orchestration layer</h3>
           <p>
             Orchestration is the recurring control process: receive information, reason over the current state, choose an action, execute it, observe the result, and decide what to do next. It also manages the agent's profile, instructions, short- and long-term memory, stopping conditions, and error handling. In practice, this layer determines whether isolated model calls form a coherent multi-step system.
           </p>
         </div>
 
         <div class="content-section" id="agents-vs-models">
-          <h3>Agents vs. models</h3>
+          <h2>Agents vs. models</h2>
           <p>
             The difference is architectural. A standalone model maps an input to an output. An agent embeds that model within state, tools, and a policy for continuing the interaction. Four practical distinctions follow:
           </p>
@@ -132,12 +147,12 @@
         </div>
 
         <div class="content-section" id="tools">
-          <h3>Tools as the interface to the world</h3>
+          <h2>Tools as the interface to the world</h2>
           <p>
             The white paper groups Google's agent tools into three categories: Extensions, Functions, and Data Stores. All three expand what the model can access, but each places execution and control at a different point in the system.
           </p>
 
-          <h4>Extensions: standardized, agent-side API access</h4>
+          <h3 id="tools-extensions-standardized-agent-side-api-access">Extensions: standardized, agent-side API access</h3>
           <p>
             An Extension provides a standardized bridge between an agent and an API. Along with the endpoint, it supplies descriptions and examples that teach the agent when the capability is useful and which arguments it requires. At runtime, the model selects an appropriate Extension and the agent-side system performs the call.
           </p>
@@ -151,7 +166,7 @@
             This design is especially useful when the agent should directly control a sequence of API interactions. Examples embedded in the Extension act as interface-level demonstrations, helping the model infer both when to call the tool and how to format the request.
           </p>
 
-          <h4>Functions: model-generated intent, client-side execution</h4>
+          <h3 id="tools-functions-model-generated-intent-client-side-execution">Functions: model-generated intent, client-side execution</h3>
           <p>
             Function calling separates the model's decision from execution. The model returns a function name and its arguments, while the client application decides whether and how to run it. The client can authenticate the request, validate or transform arguments, enforce ordering, request human approval, and reshape the returned data before passing it back to the agent.
           </p>
@@ -165,7 +180,7 @@
             The distinction may look minor in a diagram, but it changes the system's trust boundary. Functions are the better fit when security, authentication, data governance, human review, timing constraints, or custom business logic require the application to retain control.
           </p>
 
-          <h4>Data Stores: grounding with dynamic knowledge</h4>
+          <h3 id="tools-data-stores-grounding-with-dynamic-knowledge">Data Stores: grounding with dynamic knowledge</h3>
           <p>
             A Data Store gives an agent access to information that is absent from the base model or changes too frequently to encode in its weights. Documents, websites, tables, and other sources are indexed by a retrieval system. The agent can then fetch relevant content at runtime without retraining the model or turning every source into a handcrafted tool.
           </p>
@@ -184,7 +199,7 @@
             <figcaption>Figure 6. The lifecycle of a request in a retrieval-augmented agent.</figcaption>
           </figure>
 
-          <h4>Choosing among the three</h4>
+          <h3 id="tools-choosing-among-the-three">Choosing among the three</h3>
           <div class="table-scroll" role="region" aria-label="Tool choice comparison" tabindex="0">
             <table class="post-table">
               <thead>
@@ -219,7 +234,7 @@
         </div>
 
         <div class="content-section" id="targeted-learning">
-          <h3>Enhancing performance with targeted learning</h3>
+          <h2>Enhancing performance with targeted learning</h2>
           <p>
             Giving a model access to a tool does not guarantee that it will select the right tool, supply valid arguments, or know when to stop. The white paper describes three ways to teach this task-specific behavior:
           </p>
@@ -234,7 +249,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <p>
             The strongest lesson I take from the white paper is that designing an agent means designing interfaces and feedback loops. The model matters, but the working system is defined by what it can observe, which actions it may propose, where those actions execute, and how their results inform the next decision.
           </p>
@@ -249,8 +264,8 @@
           </p>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Sources</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
           <ol>
             <li>Julia Wiesinger, Patrick Marlow, and Vladimir Vuskovic. <a href="https://www.kaggle.com/whitepaper-agents"><em>Agents</em></a>. Google, September 2024.</li>
             <li><a href="https://app.notion.com/p/1a0b02b8256381969386d9b1803a7858">My original reading notes in Notion</a>.</li>
@@ -258,18 +273,19 @@
           <p class="figure-credit">Figures are cropped from the Google white paper for commentary and study. The explanatory text is my own synthesis of the paper and the original reading notes.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <nav class="post-back" aria-label="Post navigation">
-          <a href="../index.html">Back to all posts</a>
-        </nav>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">Back to all posts</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

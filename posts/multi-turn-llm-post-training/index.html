@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="A practical synthesis of multi-turn LLM post-training: long-horizon credit assignment, Iterative PPO, trajectory-level preference learning, and tool feedback.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents">
   <meta property="og:description" content="How Q-functions and trajectory preferences turn delayed conversational outcomes into trainable signals for LLM agents.">
@@ -16,63 +17,67 @@
   <title>Multi-Turn Post-Training for LLM Agents | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/multi-turn-llm-post-training/">
   <link rel="icon" href="../../images/favicon.ico">
-  <link rel="stylesheet" href="../../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../../minimal-light.css">
-  <link rel="stylesheet" href="../../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="../blog.css">
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../../index.html#about">About</a><a href="../../index.html#publications">Publications</a><a href="../../index.html#experience">Experience</a><a href="../../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../../index.html#about">About</a>
+        <a href="../../index.html#publications">Publications</a>
+        <a href="../../index.html#experience">Experience</a>
+        <a href="../index.html" aria-current="location">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <article class="post-article">
-        <header class="post-header">
-          <p class="post-kicker">Research Synthesis</p>
-          <h2 class="post-title">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</h2>
-          <p class="post-deck">A response can sound helpful while quietly making the eventual task harder. Multi-turn post-training asks a different question: which action moves the whole interaction toward a successful outcome?</p>
-          <p class="post-meta"><time datetime="2024-04-14">April 14, 2024</time> | 10 min read | Zhuoyun Du</p>
-        </header>
+  <main id="main" tabindex="-1">
+    <article class="post-article">
+      <header class="post-header">
+        <h1 class="post-title">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</h1>
+        <p class="post-author">Zhuoyun Du</p>
+        <p class="post-meta"><time datetime="2024-04-14">April 14, 2024</time> &middot; 10 min read</p>
+        <div class="post-cover post-cover-diagram" role="img" aria-label="Post-training evaluates early and later actions by their effect on the final outcome.">
+          <div aria-hidden="true"><span>Early decision</span><span>Later action</span><span>Final outcome</span></div>
+        </div>
+      </header>
 
-        <p class="post-lead">
-          Most post-training recipes evaluate one completion at a time. That abstraction works when a prompt has a self-contained answer, but an agent lives inside a trajectory. A support agent must ask for missing information before calling a tool. A tutoring agent may need to preserve productive uncertainty instead of revealing the answer. A shopping assistant can produce a locally polished message that ends the conversation without resolving the user's goal. In these settings, the value of the current response is partly determined by what becomes possible several turns later.
-        </p>
-
-        <aside class="post-toc" aria-labelledby="toc-title">
-          <h3 id="toc-title">Contents</h3>
-          <ol>
+      <details class="post-toc" open>
+        <summary id="toc-title">On this page</summary>
+        <nav aria-labelledby="toc-title">
+          <ol class="toc-list">
+            <li><a href="#introduction">Introduction</a></li>
             <li><a href="#outcomes">The objective lives at the end of the trajectory</a></li>
             <li><a href="#two-scales">One agent, two action scales</a></li>
-            <li><a href="#q-bridge">Route one: use a Q-function as the bridge</a></li>
+            <li class="toc-branch">
+              <a href="#q-bridge">Route one: use a Q-function as the bridge</a>
+              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-q-bridge" aria-label="Subsections for Route one: use a Q-function as the bridge" hidden></button>
+              <ol class="toc-subsections" id="toc-subsections-q-bridge">
+                <li><a href="#q-bridge-the-iterative-ppo-loop">The Iterative PPO loop</a></li>
+                <li><a href="#q-bridge-what-can-go-wrong">What can go wrong?</a></li>
+              </ol>
+            </li>
             <li><a href="#trajectory-preference">Route two: optimize trajectory preferences</a></li>
             <li><a href="#comparison">The methods make different assumptions</a></li>
             <li><a href="#practice">A practical training checklist</a></li>
             <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#sources-title">Sources</a></li>
           </ol>
-        </aside>
+        </nav>
+      </details>
+
+      <div class="post-body" id="introduction">
+        <p class="post-deck">A response can sound helpful while quietly making the eventual task harder. Multi-turn post-training asks a different question: which action moves the whole interaction toward a successful outcome?</p>
+        <p class="post-lead">
+          Most post-training recipes evaluate one completion at a time. That abstraction works when a prompt has a self-contained answer, but an agent lives inside a trajectory. A support agent must ask for missing information before calling a tool. A tutoring agent may need to preserve productive uncertainty instead of revealing the answer. A shopping assistant can produce a locally polished message that ends the conversation without resolving the user's goal. In these settings, the value of the current response is partly determined by what becomes possible several turns later.
+        </p>
 
         <div class="content-section" id="outcomes">
-          <h3>The objective lives at the end of the trajectory</h3>
+          <h2>The objective lives at the end of the trajectory</h2>
           <p>
             Single-turn RLHF usually treats a prompt and its completion as one decision. A reward model scores the completed response, and PPO, GRPO, DPO, or another optimizer changes the token policy accordingly. Multi-turn agents add a second temporal scale: tokens form a response, and responses form a trajectory.
           </p>
@@ -80,7 +85,7 @@
             The learning problem becomes difficult when useful rewards are delayed. A conversation may receive a single success indicator only after the customer completes a purchase, the student solves a problem, or the environment accepts a final action. An early response has no obvious label of its own, even though it may determine whether the later outcome is reachable.
           </p>
           <div class="post-note">
-            <h4>Local quality is not long-term value</h4>
+            <h3>Local quality is not long-term value</h3>
             <p>A response can be fluent, safe, and relevant yet still be strategically weak. Long-horizon training must distinguish "this reply looks good" from "this reply improves the expected final outcome."</p>
           </div>
           <p>
@@ -89,7 +94,7 @@
         </div>
 
         <div class="content-section" id="two-scales">
-          <h3>One agent, two action scales</h3>
+          <h2>One agent, two action scales</h2>
           <p>
             At the response level, an action is an entire message: ask a clarifying question, offer a plan, invoke a tool, or stop. At the token level, the same action is generated autoregressively. Classical multi-turn RL reasons naturally over response-level actions, while mature LLM post-training software is optimized for token-level updates.
           </p>
@@ -99,7 +104,7 @@
         </div>
 
         <div class="content-section" id="q-bridge">
-          <h3>Route one: use a Q-function as the bridge</h3>
+          <h2>Route one: use a Q-function as the bridge</h2>
           <p>
             <a href="https://arxiv.org/abs/2511.21638"><em>Aligning LLMs Toward Multi-Turn Conversational Outcomes Using Iterative PPO</em></a> reduces multi-turn policy improvement to a sequence of familiar single-turn RLHF problems. The central object is a response-level Q-function, <code>Q(s, a)</code>: the expected future return after producing response <code>a</code> in conversational state <code>s</code> and then continuing under the current policy.
           </p>
@@ -107,7 +112,7 @@
             If the Q-function is accurate, it compresses the future into a score for the current response. The token-level optimizer no longer needs to unroll every future turn during each update. It can treat <code>Q(s, a)</code> as the reward model for a standard single-turn completion problem.
           </p>
 
-          <h4>The Iterative PPO loop</h4>
+          <h3 id="q-bridge-the-iterative-ppo-loop">The Iterative PPO loop</h3>
           <ol>
             <li><strong>Deploy the current policy.</strong> Collect a batch of complete multi-turn trajectories and their eventual outcomes.</li>
             <li><strong>Evaluate the policy.</strong> Compute Monte Carlo returns for intermediate state-response pairs and fit a Q-function with supervised regression.</li>
@@ -121,14 +126,14 @@
             The distinction matters. The original method is <strong>Iterative PPO</strong>, not an experimentally established "Iterative GRPO" algorithm. Replacing PPO with GRPO is a plausible implementation choice supported by the reduction, but it should be evaluated rather than treated as a reported result.
           </p>
 
-          <h4>What can go wrong?</h4>
+          <h3 id="q-bridge-what-can-go-wrong">What can go wrong?</h3>
           <p>
             The Q-function only learns from actions represented in the logged data. A nearly deterministic policy may produce narrow trajectories, leaving the critic unreliable on alternative replies proposed during policy optimization. Exploration, off-policy evaluation, and periodic data refresh are therefore central parts of the method rather than secondary engineering details.
           </p>
         </div>
 
         <div class="content-section" id="trajectory-preference">
-          <h3>Route two: optimize trajectory preferences</h3>
+          <h2>Route two: optimize trajectory preferences</h2>
           <p>
             <a href="https://arxiv.org/abs/2409.02392"><em>Building Math Agents with Multi-Turn Iterative Preference Learning</em></a> begins from a different supervision format. A tool-using math agent alternates between model actions and code-interpreter observations. Instead of fitting a scalar Q-value for each response, the method compares successful and unsuccessful trajectories and extends DPO and KTO to the multi-turn setting.
           </p>
@@ -139,13 +144,13 @@
             The framework iteratively samples new solutions, separates preferred and dispreferred trajectories using final-answer feedback, and updates the policy with multi-turn DPO or KTO. In the reported Gemma-1.1-it-7B experiment, iterative M-DPO improved accuracy from 77.5% to 83.9% on GSM8K and from 46.1% to 51.2% on MATH over three iterations. The result illustrates the value of online data refresh: each new policy exposes trajectories that were unavailable to its predecessor.
           </p>
           <div class="post-note">
-            <h4>The environment is not the policy</h4>
+            <h3>The environment is not the policy</h3>
             <p>Multi-turn training data interleaves model decisions with observations from users, tools, and other agents. Correct objectives must say which tokens the policy owns. Masking is not merely a batching trick; it encodes the causal boundary of the learner.</p>
           </div>
         </div>
 
         <div class="content-section" id="comparison">
-          <h3>The methods make different assumptions</h3>
+          <h2>The methods make different assumptions</h2>
           <p>
             Q-based policy iteration and trajectory-level preference learning are complementary rather than interchangeable. Their supervision, environmental assumptions, and failure modes differ.
           </p>
@@ -195,7 +200,7 @@
         </div>
 
         <div class="content-section" id="practice">
-          <h3>A practical training checklist</h3>
+          <h2>A practical training checklist</h2>
           <p>Before choosing an optimizer, I would make the trajectory semantics explicit:</p>
           <ol>
             <li><strong>Define the outcome.</strong> Is success a terminal binary event, a graded task score, a human preference, or a vector of safety and quality objectives?</li>
@@ -209,7 +214,7 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h3>Takeaways</h3>
+          <h2>Takeaways</h2>
           <ul>
             <li><strong>Multi-turn post-training changes the unit of optimization.</strong> The object of interest is a trajectory, even when the implementation updates token probabilities.</li>
             <li><strong>Value functions connect long-term outcomes to current responses.</strong> They make mature single-turn RLHF infrastructure usable for response-level policy iteration.</li>
@@ -222,8 +227,8 @@
           </p>
         </div>
 
-        <div class="content-section" class="post-sources" aria-labelledby="sources-title">
-          <h3 id="sources-title">Sources</h3>
+        <div class="content-section post-sources" aria-labelledby="sources-title">
+          <h2 id="sources-title">Sources</h2>
           <ol>
             <li>Daniel R. Jiang et al. <a href="https://arxiv.org/abs/2511.21638"><em>Aligning LLMs Toward Multi-Turn Conversational Outcomes Using Iterative PPO</em></a>. 2025.</li>
             <li>Wei Xiong et al. <a href="https://arxiv.org/abs/2409.02392"><em>Building Math Agents with Multi-Turn Iterative Preference Learning</em></a>. 2024.</li>
@@ -233,18 +238,19 @@
           <p class="figure-credit">The paper title and algorithm name are preserved from the primary source: the proposed method is Iterative PPO. GRPO is discussed as a possible policy-improvement optimizer, not as the paper's reported implementation.</p>
         </div>
 
-        <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
+        <footer class="post-footer">
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
 
-        <nav class="post-back" aria-label="Post navigation">
-          <a href="../index.html">Back to all posts</a>
-        </nav>
-      </article>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
-
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">Back to all posts</a>
+          </nav>
+        </footer>
+      </div>
+    </article>
+  </main>
 
   <script data-goatcounter="https://xiaodu-flying.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script src="../../js/post-views.js"></script>
+  <script defer src="../../js/post-toc.js"></script>
 </body>
 </html>

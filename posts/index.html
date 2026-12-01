@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Posts and research notes by Zhuoyun Du.">
   <meta name="author" content="Zhuoyun Du">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171a24" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Posts | Zhuoyun Du">
   <meta property="og:description" content="Posts and research notes by Zhuoyun Du.">
@@ -15,100 +16,89 @@
   <title>Posts | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/">
   <link rel="icon" href="../images/favicon.ico">
-  <link rel="stylesheet" href="../assets/minimal-light/style.css">
-  <link rel="stylesheet" href="../assets/minimal-light/publications.css">
-  <link rel="stylesheet" href="../minimal-light.css">
-  <link rel="stylesheet" href="../assets/minimal-light/icons/css/academicons.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="blog.css">
 </head>
 
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <div class="wrapper">
-    <header class="profile">
-  <a class="image avatar"><img src="../images/profile-2.webp" alt="Portrait of Zhuoyun Du" width="150" height="150"></a>
-  <h1>Zhuoyun Du</h1>
-  <p class="chinese-name" lang="zh-CN">杜卓耘</p>
-  <position style="font-size:1.10rem;">Incoming Ph.D. Student</position><br>
-  <a class="affiliation" href="https://hkust.edu.hk/"><autocolor>HKUST</autocolor></a><br>
-  <email><a href="mailto:duzy@zju.edu.cn">duzy (at) zju.edu.cn</a></email><br><br>
-  <div class="social-icons">
-<a href="https://scholar.google.com/citations?user=pY1vwigAAAAJ&amp;hl=en" aria-label="Google Scholar" title="Google Scholar"><i class="ai ai-google-scholar" style="font-size:1.2rem" aria-hidden="true"></i></a>
-<a href="../assets/cv_dzy.pdf" aria-label="CV" title="CV"><i class="ai ai-cv" style="font-size:1.3rem" aria-hidden="true"></i></a>
-<a href="https://github.com/XiaoDu-flying" aria-label="GitHub" title="GitHub"><i class="fab fa-github" aria-hidden="true"></i></a>
-<a href="https://www.linkedin.com/in/zhuoyun-du-62a372313" aria-label="LinkedIn" title="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
-</div><br>
-  <nav class="page-links" aria-label="Primary navigation">
-    <a href="../index.html#about">About</a><a href="../index.html#publications">Publications</a><a href="../index.html#experience">Experience</a><a href="../posts/index.html">Posts</a>
-  </nav>
-</header>
+  <header class="blog-masthead">
+    <div class="blog-masthead-inner">
+      <a class="blog-brand" href="../index.html">Zhuoyun Du</a>
+      <nav class="blog-navigation" aria-label="Primary navigation">
+        <a href="../index.html#about">About</a>
+        <a href="../index.html#publications">Publications</a>
+        <a href="../index.html#experience">Experience</a>
+        <a href="./index.html" aria-current="page">Posts</a>
+      </nav>
+    </div>
+  </header>
 
-    <section id="main" class="main-content">
-      <div class="content-section" aria-labelledby="posts-heading">
-        <h2 id="posts-heading">Posts</h2>
-        <p class="posts-intro">Research notes on agents, reasoning, learning, and the systems around them.</p>
+  <main id="main" tabindex="-1" class="posts-archive">
+    <h1 class="posts-heading">Posts</h1>
+    <p class="posts-intro">Research notes on agents, reasoning, learning, and the systems around them.</p>
 
-        <div class="post-list">
-          <article class="post-preview">
-            <h3><a href="engineering-self-improving-agents/index.html">Engineering Self-Improving Agents: From Context to Harness Evolution</a></h3>
-            <p>A synthesis of harness evolution, context engineering, reward hacking, and scaling laws—and how they jointly shape reliable self-improving agents.</p>
-            <p class="post-preview-meta"><time datetime="2026-08-03">August 3, 2026</time> &middot; 20 min read</p>
-          </article>
+    <div class="post-list">
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2026-12-01">December 1, 2026</time> <span>14 min read</span></p>
+        <h2><a href="evaluating-test-time-depth/index.html">Does Extra Depth Improve Decisions? Evaluating Looped Layers Beyond Score Gaps</a></h2>
+        <p>Why wider average logit margins can hide new no-op errors when looping frozen Transformer layers, and how to select test-time depth under a fixed compute budget.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="interlat/index.html">Interlat: Enabling Agents to Communicate Entirely in Latent Space</a></h3>
-            <p>How continuous hidden states, a learned communication adapter, and latent-space compression create a new interface for multi-agent collaboration.</p>
-            <p class="post-preview-meta"><time datetime="2026-08-02">August 2, 2026</time> &middot; 15 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2026-08-03">August 3, 2026</time> <span>20 min read</span></p>
+        <h2><a href="engineering-self-improving-agents/index.html">Engineering Self-Improving Agents: From Context to Harness Evolution</a></h2>
+        <p>A synthesis of harness evolution, context engineering, reward hacking, and scaling laws—and how they jointly shape reliable self-improving agents.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="faithful-llm-user-simulation/index.html">Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People</a></h3>
-            <p>Why cooperative synthetic users create an easy mode for agent evaluation, and how persona, knowledge, memory, multi-turn learning, and human calibration can close the gap.</p>
-            <p class="post-preview-meta"><time datetime="2026-06-26">June 26, 2026</time> · 13 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2026-08-02">August 2, 2026</time> <span>15 min read</span></p>
+        <h2><a href="interlat/index.html">Interlat: Enabling Agents to Communicate Entirely in Latent Space</a></h2>
+        <p>How continuous hidden states, a learned communication adapter, and latent-space compression create a new interface for multi-agent collaboration.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="darwin-godel-machine/index.html">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</a></h3>
-            <p>How self-modifying code, benchmark feedback, and a branching archive turn recursive improvement into an executable search process.</p>
-            <p class="post-preview-meta"><time datetime="2025-06-25">June 25, 2025</time> · 12 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2026-06-26">June 26, 2026</time> <span>13 min read</span></p>
+        <h2><a href="faithful-llm-user-simulation/index.html">Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People</a></h2>
+        <p>Why cooperative synthetic users create an easy mode for agent evaluation, and how persona, knowledge, memory, multi-turn learning, and human calibration can close the gap.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="latent-space-literature-notes/index.html">Latent Space: From Continuous Reasoning to Representation Analysis</a></h3>
-            <p>A guided synthesis of how language models can move computation beyond explicit tokens—and how we can train, inspect, and evaluate what happens there.</p>
-            <p class="post-preview-meta"><time datetime="2025-01-24">January 24, 2025</time> · 10 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-06-25">June 25, 2025</time> <span>12 min read</span></p>
+        <h2><a href="darwin-godel-machine/index.html">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</a></h2>
+        <p>How self-modifying code, benchmark feedback, and a branching archive turn recursive improvement into an executable search process.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="continuous-latent-reasoning/index.html">Training Large Language Models to Reason in a Continuous Latent Space</a></h3>
-            <p>A guided reading of Coconut: how continuous thoughts replace discrete reasoning tokens, how the staged curriculum works, and why latent states may preserve multiple reasoning paths.</p>
-            <p class="post-preview-meta"><time datetime="2025-01-09">January 9, 2025</time> · 18 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-01-24">January 24, 2025</time> <span>10 min read</span></p>
+        <h2><a href="latent-space-literature-notes/index.html">Latent Space: From Continuous Reasoning to Representation Analysis</a></h2>
+        <p>A guided synthesis of how language models can move computation beyond explicit tokens—and how we can train, inspect, and evaluate what happens there.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="agents-from-google/index.html">Agents from Google: A Systems View of Models, Tools, and Orchestration</a></h3>
-            <p>A systems-oriented guide to what turns a language model into an agent and how tool interfaces shape control, data flow, and reliability.</p>
-            <p class="post-preview-meta"><time datetime="2024-09-30">September 30, 2024</time> | 8 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-01-09">January 9, 2025</time> <span>18 min read</span></p>
+        <h2><a href="continuous-latent-reasoning/index.html">Training Large Language Models to Reason in a Continuous Latent Space</a></h2>
+        <p>A guided reading of Coconut: how continuous thoughts replace discrete reasoning tokens, how the staged curriculum works, and why latent states may preserve multiple reasoning paths.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="long-horizon-agents-durable-state/index.html">Long-Horizon Agents Need Long-Lived State, Not Just Long Context</a></h3>
-            <p>Why persistent workspaces, explicit artifacts, provenance, and local revision matter more than simply fitting a longer trajectory into context.</p>
-            <p class="post-preview-meta"><time datetime="2024-06-05">June 5, 2024</time> | 10 min read</p>
-          </article>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2024-09-30">September 30, 2024</time> <span>8 min read</span></p>
+        <h2><a href="agents-from-google/index.html">Agents from Google: A Systems View of Models, Tools, and Orchestration</a></h2>
+        <p>A systems-oriented guide to what turns a language model into an agent and how tool interfaces shape control, data flow, and reliability.</p>
+      </article>
 
-          <article class="post-preview">
-            <h3><a href="multi-turn-llm-post-training/index.html">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</a></h3>
-            <p>How Q-functions and trajectory-level preferences turn delayed conversational outcomes into trainable signals while respecting tool and user feedback.</p>
-            <p class="post-preview-meta"><time datetime="2024-04-14">April 14, 2024</time> | 10 min read</p>
-          </article>
-        </div>
-      </div>
-    <div class="site-footnote"><p>Layout inspired by <a href="https://github.com/yaoyao-liu/minimal-light">Minimal Light</a>.</p></div>
-    </section>
-  </div>
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2024-06-05">June 5, 2024</time> <span>10 min read</span></p>
+        <h2><a href="long-horizon-agents-durable-state/index.html">Long-Horizon Agents Need Long-Lived State, Not Just Long Context</a></h2>
+        <p>Why persistent workspaces, explicit artifacts, provenance, and local revision matter more than simply fitting a longer trajectory into context.</p>
+      </article>
 
-
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2024-04-14">April 14, 2024</time> <span>10 min read</span></p>
+        <h2><a href="multi-turn-llm-post-training/index.html">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</a></h2>
+        <p>How Q-functions and trajectory-level preferences turn delayed conversational outcomes into trainable signals while respecting tool and user feedback.</p>
+      </article>
+    </div>
+  </main>
 </body>
 </html>
