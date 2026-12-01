@@ -39,8 +39,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -48,12 +49,14 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Paper Walkthrough</p>
         <h1 class="post-title">Training Large Language Models to Reason in a Continuous Latent Space</h1>
         <p class="post-author">Zhuoyun Du</p>
-        <p class="post-meta"><time datetime="2025-01-09">January 9, 2025</time> &middot; 18 min read</p>
-        <div class="post-cover">
-          <img src="images/figure-01.png" alt="" width="2626" height="1034" fetchpriority="high">
-        </div>
+        <p class="post-meta"><time datetime="2025-01-09">January 9, 2025</time> &middot; 13 min read</p>
+        <figure class="post-cover">
+          <img src="images/figure-01.png" alt="Comparison between standard chain-of-thought token generation and Coconut continuous thoughts" width="2626" height="1034" fetchpriority="high">
+          <figcaption>Figure 1. Standard chain-of-thought decodes every intermediate step into a discrete token; Coconut feeds the last-layer hidden state directly back as the next input embedding.</figcaption>
+        </figure>
       </header>
 
       <details class="post-toc" open>
@@ -61,17 +64,11 @@
         <nav aria-labelledby="toc-title">
           <ol class="toc-list">
             <li><a href="#introduction">Introduction</a></li>
-            <li><a href="#motivation">Motivation</a></li>
-            <li class="toc-branch">
-              <a href="#transformer-primer">Transformer and cross-entropy primer</a>
-              <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-transformer-primer" aria-label="Subsections for Transformer and cross-entropy primer" hidden></button>
-              <ol class="toc-subsections" id="toc-subsections-transformer-primer">
-                <li><a href="#transformer-primer-from-explicit-to-internalized-reasoning">From explicit to internalized reasoning</a></li>
-              </ol>
-            </li>
+            <li><a href="#motivation">Motivation: the vocabulary bottleneck</a></li>
+            <li><a href="#transformer-primer">Autoregressive round-trips vs. internalization</a></li>
             <li><a href="#coconut">How Coconut works</a></li>
-            <li><a href="#training">Staged training</a></li>
-            <li><a href="#latent-search">Latent search behavior</a></li>
+            <li><a href="#training">Staged curriculum training</a></li>
+            <li><a href="#latent-search">Latent search behavior on ProsQA</a></li>
             <li class="toc-branch">
               <a href="#implicit-cot">Related method: implicit CoT distillation</a>
               <button class="toc-toggle" type="button" aria-expanded="true" aria-controls="toc-subsections-implicit-cot" aria-label="Subsections for Related method: implicit CoT distillation" hidden></button>
@@ -84,106 +81,39 @@
               </ol>
             </li>
             <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources and figure credits</a></li>
+            <li><a href="#sources-title">References</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">A guided reading of Coconut: how continuous thoughts replace discrete reasoning tokens, how the staged curriculum works, and why latent states may preserve multiple reasoning paths.</p>
-        <p class="post-source">Primary paper: <a href="https://arxiv.org/abs/2412.06769">Hao et al., “Training Large Language Models to Reason in a Continuous Latent Space”</a>.</p>
-        <p class="post-lead">Language is an interface for communication, but it may not be the most natural substrate for every step of reasoning. Coconut—short for <em>Chain of Continuous Thought</em>—tests what happens when a language model stops decoding every intermediate state into a word and instead feeds its hidden state directly back into the model.</p>
+        <p class="post-deck">How Coconut replaces discrete chain-of-thought tokens with recurrent hidden states, why staged curriculum training is required to bridge distribution shift, and how continuous representations preserve multiple candidate paths before decoding.</p>
+        <p class="post-source">Primary paper: <a href="https://arxiv.org/abs/2412.06769">Hao et al. (2024), “Training Large Language Models to Reason in a Continuous Latent Space.”</a></p>
+        <p class="post-lead">Natural language is optimized for human communication rather than internal tensor computation. Coconut—short for <em>Chain of Continuous Thought</em>—tests what happens when an autoregressive Transformer stops projecting intermediate reasoning steps onto discrete vocabulary items and instead routes its final-layer hidden state directly back into the next input position.</p>
 
         <div class="post-note">
           <h3>TL;DR</h3>
           <ul>
-            <li>Many tokens in a textual chain of thought mainly maintain linguistic coherence, while a smaller number of decisions carry most of the planning burden.</li>
-            <li>Coconut treats the final hidden state at a reasoning position as a <strong>continuous thought</strong> and reuses that vector as the next input embedding.</li>
-            <li>The paper reports that a continuous thought can retain several plausible next steps at once. On search-heavy tasks, this produces behavior resembling breadth-first exploration rather than an immediate commitment to one textual path.</li>
-            <li>A staged curriculum gradually replaces explicit language reasoning steps with continuous thoughts so that the model learns to operate in latent mode.</li>
+            <li>Textual chains of thought spend many tokens on syntactic scaffolding while forcing premature discrete commitments at branching points.</li>
+            <li>Coconut treats the final hidden state at a reasoning position as a <strong>continuous thought</strong> and feeds that vector directly into the next step's embedding stream (Figure 1).</li>
+            <li>Empirical value probes on graph-planning tasks (ProsQA) show that continuous states maintain probability mass across multiple candidate branches before pruning—resembling breadth-first search rather than greedy single-path decoding.</li>
+            <li>Because pretrained Transformers expect token embeddings rather than raw final-layer activations, a multi-stage curriculum progressively replaces early CoT steps with latent thoughts.</li>
           </ul>
         </div>
 
         <div class="content-section" id="motivation">
-          <h2>Motivation: reasoning does not have to be verbalized</h2>
-          <p>Autoregressive language models normally reason in the same space in which they communicate: a sequence of discrete word tokens. Every intermediate step must pass through the language-model head, become a token, and then return through the embedding layer before the model can continue.</p>
-          <p>Coconut removes this round trip during selected reasoning steps. The model's last hidden state already summarizes the current computation. Instead of turning it into a token, Coconut uses the vector itself as the next input. The reasoning trace can therefore evolve in a continuous space without being forced through a fixed vocabulary at every step.</p>
-
-          <figure class="post-figure">
-            <img src="images/figure-01.png" alt="Comparison between standard chain-of-thought token generation and Coconut continuous thoughts" loading="eager">
-            <figcaption>Figure 1. In standard CoT, each hidden state is decoded into a token. Coconut feeds the hidden state back as the next embedding.</figcaption>
-          </figure>
-
-          <p>The important claim is not merely that latent vectors are compact. A single vector may encode support for several possible continuations at the same time. A decoded token must commit to one branch; a continuous state can, in principle, carry information about multiple branches into later computation.</p>
+          <h2>Motivation: the vocabulary bottleneck</h2>
+          <p>Standard chain-of-thought reasoning forces computation through the same discrete bottleneck used for output generation: at every step, a \(d\)-dimensional hidden state \(h_t\) is projected through the unembedding matrix \(W\), collapsed to a single sampled token \(x_{t+1}\), and mapped back to a static input vector \(e(x_{t+1})\).</p>
+          <p>Bypassing that decode–re-embed round trip changes more than sequence length. Sampling a concrete word forces the model onto a single verbalized branch; a continuous vector in \(\mathbb{R}^d\) can preserve a superposition of plausible next steps and defer discrete commitment until the final answer tokens.</p>
         </div>
 
         <div class="content-section" id="transformer-primer">
-          <h2>Transformer and cross-entropy primer</h2>
-          <p>Before looking at Coconut, it helps to separate three objects that are easy to conflate:</p>
-          <ul>
-            <li><strong>Token embeddings</strong> are the vectors supplied to the Transformer as inputs.</li>
-            <li><strong>Hidden states</strong> are the contextual vectors produced by Transformer layers.</li>
-            <li><strong>Logits</strong> are obtained by projecting a hidden state into vocabulary space; softmax turns them into next-token probabilities.</li>
-          </ul>
-
-          <figure class="post-figure">
-            <img src="images/figure-02.png" alt="Annotated encoder-decoder Transformer architecture" loading="lazy">
-            <figcaption>Figure 2. An annotated view of the original encoder-decoder Transformer.</figcaption>
-          </figure>
-
-          <figure class="post-figure">
-            <img src="images/figure-03.png" alt="Detailed diagram of masked multi-head attention, including Q, K, V projections and the causal mask" loading="lazy">
-            <figcaption>Figure 3. Queries, keys, values, attention heads, and the causal mask.</figcaption>
-          </figure>
-
-          <p>During supervised language-model training, all target positions can be evaluated in one forward pass because a causal mask prevents each position from attending to future tokens. During generation, by contrast, the model emits one new token at a time and appends it to the context.</p>
-
-          <figure class="post-figure">
-            <img src="images/figure-04.png" alt="Transformer training diagram showing teacher-forced targets and cross-entropy loss" loading="lazy">
-            <figcaption>Figure 4. Teacher-forced training computes token losses across the shifted target sequence in parallel.</figcaption>
-          </figure>
-
-          <figure class="post-figure">
-            <img src="images/figure-05-en.png" alt="First autoregressive Transformer inference step with English annotations" loading="lazy">
-            <figcaption>Figure 5. At the first inference step, the model selects a token from the final-position distribution.</figcaption>
-          </figure>
-
-          <figure class="post-figure">
-            <img src="images/figure-06.png" alt="Second autoregressive Transformer inference step, reusing encoder outputs and appending the previous token" loading="lazy">
-            <figcaption>Figure 6. At the second step, the previous output token becomes part of the decoder input.</figcaption>
-          </figure>
-
-          <div class="post-example">
-            <h3>A small cross-entropy example</h3>
-            <p>Suppose the vocabulary contains only three words: <code>[cat, dog, fish]</code>. Given the prefix <code>I have a</code>, the correct next word is <code>cat</code>. Assume the model produces the logits</p>
-            <pre><code>[2.0, 1.0, -1.0]</code></pre>
-            <p>Softmax converts these scores into a probability distribution:</p>
-            <div class="equation">
-              \[
-              p(y_i)=\frac{\exp(z_i)}{\sum_{j=1}^{V}\exp(z_j)}.
-              \]
-            </div>
-            <p>The resulting probabilities are approximately <code>[0.70, 0.26, 0.04]</code>. For the one-hot target <code>[1, 0, 0]</code>, the cross-entropy is</p>
-            <div class="equation">
-              \[
-              H(q,p)=-\sum_{i=1}^{V}q(y_i)\log p(y_i)=-\log(0.70)\approx 0.36.
-              \]
-            </div>
-            <p>For a batch with losses <code>[0.36, 0.52, 0.10]</code>, the mean loss is</p>
-            <div class="equation">
-              \[
-              \mathcal{L}=\frac{0.36+0.52+0.10}{3}\approx 0.33.
-              \]
-            </div>
-            <p>Backpropagation then adjusts the parameters to increase the probability of the correct target. Coconut retains this familiar token-level objective for the textual portion of the output; the difference is what happens before those supervised tokens.</p>
-          </div>
-
-          <h3 id="transformer-primer-from-explicit-to-internalized-reasoning">From explicit to internalized reasoning</h3>
-          <p>One route toward implicit reasoning is to begin with a fully explicit solution and gradually remove intermediate reasoning tokens during training. The model is forced to absorb more of the computation into its internal states as the visible scaffold disappears.</p>
+          <h2>Autoregressive round-trips vs. internalization</h2>
+          <p>Before detailing Coconut's recurrent state loop, it helps to contrast it with curriculum-based <em>stepwise internalization</em> (<a href="https://arxiv.org/abs/2405.14838">Deng et al., 2024</a>). Rather than introducing recurrent hidden-state inputs, stepwise internalization trains on explicit chain-of-thought traces and progressively deletes prefix reasoning tokens across training epochs, forcing the fixed-depth forward pass over the prompt to absorb the missing intermediate steps.</p>
 
           <figure class="post-figure">
             <img src="images/figure-07.png" alt="Stepwise internalization objective that progressively removes explicit chain-of-thought tokens" loading="lazy">
-            <figcaption>Figure 7. Stepwise internalization gradually removes explicit intermediate tokens according to a schedule.</figcaption>
+            <figcaption>Figure 2. Stepwise internalization gradually strips explicit CoT tokens according to a training schedule, pushing computation into fixed-pass vertical depth rather than recurrent latent steps.</figcaption>
           </figure>
         </div>
 
@@ -205,7 +135,7 @@
 
           <figure class="post-figure post-figure-compact">
             <img src="images/figure-08.png" alt="Equations for a standard Transformer language model and its next-token distribution" loading="lazy">
-            <figcaption>Figure 8. Standard next-token prediction from embeddings to hidden states and vocabulary probabilities.</figcaption>
+            <figcaption>Figure 3. Standard next-token prediction from embeddings to hidden states and vocabulary probabilities.</figcaption>
           </figure>
 
           <p>Assume that latent reasoning starts after position \(i\). At a later latent step \(t\), the input sequence is</p>
@@ -218,7 +148,7 @@
 
           <figure class="post-figure post-figure-compact">
             <img src="images/figure-09.png" alt="Coconut latent-mode input sequence containing token embeddings followed by hidden states" loading="lazy">
-            <figcaption>Figure 9. The latent-mode input sequence.</figcaption>
+            <figcaption>Figure 4. The latent-mode input sequence.</figcaption>
           </figure>
 
           <p>If latent mode ends before token \(x_j\), normal embeddings resume:</p>
@@ -230,19 +160,19 @@
 
           <figure class="post-figure post-figure-compact">
             <img src="images/figure-10.png" alt="Coconut input sequence after returning from hidden states to token embeddings" loading="lazy">
-            <figcaption>Figure 10. Token embeddings resume after the latent segment.</figcaption>
+            <figcaption>Figure 5. Token embeddings resume after the latent segment.</figcaption>
           </figure>
 
           <p>Special tokens mark the boundaries: <code>&lt;bot&gt;</code> begins latent reasoning and <code>&lt;eot&gt;</code> ends it. The paper discusses either predicting when to stop or using a fixed number of latent thoughts; its experiments generally use the fixed-length option for simplicity.</p>
         </div>
 
         <div class="content-section" id="training">
-          <h2>Staged training: replacing language steps with continuous thoughts</h2>
+          <h2>Staged curriculum training</h2>
           <p>The central training problem is distribution shift. A pretrained model expects token embeddings, not its own final hidden states, as inputs. Coconut therefore uses a curriculum rather than replacing the full reasoning chain at once.</p>
 
           <figure class="post-figure">
             <img src="images/figure-11.png" alt="Coconut training stages that gradually replace language reasoning steps with continuous thoughts" loading="lazy">
-            <figcaption>Figure 11. Each stage introduces additional continuous thoughts and removes another explicit reasoning step.</figcaption>
+            <figcaption>Figure 6. Each stage introduces additional continuous thoughts and removes another explicit reasoning step.</figcaption>
           </figure>
 
           <ol>
@@ -255,30 +185,30 @@
 
           <figure class="post-figure">
             <img src="images/figure-12-en.png" alt="English mathematical example of training with two continuous thoughts followed by a textual calculation and answer" loading="lazy">
-            <figcaption>Figure 12. A minimal example: latent states carry the early computation, while cross-entropy supervises the remaining text and answer.</figcaption>
+            <figcaption>Figure 7. A minimal example: latent states carry the early computation, while cross-entropy supervises the remaining text and answer.</figcaption>
           </figure>
         </div>
 
         <div class="content-section" id="latent-search">
-          <h2>Why continuous states can resemble latent tree search</h2>
+          <h2>Latent search behavior on ProsQA</h2>
           <p>A language chain must select a concrete next token. If that token commits the model to a poor branch, subsequent text may continue along the dead end or invent a connection. A continuous representation can postpone that commitment by preserving evidence for several possible next nodes.</p>
           <p>The paper illustrates this behavior on ProsQA, a logical-reasoning task represented by a directed acyclic graph. In the example below, textual CoT follows a dead end and hallucinates an edge. One continuous thought still reaches the wrong target, while two continuous thoughts preserve enough search state to recover the correct path.</p>
 
           <figure class="post-figure">
             <img src="images/figure-13.png" alt="ProsQA graph example comparing a hallucinated CoT path with Coconut using one and two continuous thoughts" loading="lazy">
-            <figcaption>Figure 13. A ProsQA case study from the Coconut paper. More latent steps allow the model to revise which path is most promising.</figcaption>
+            <figcaption>Figure 8. A ProsQA case study from the Coconut paper. More latent steps allow the model to revise which path is most promising.</figcaption>
           </figure>
 
           <p>This is best read as an empirical interpretation, not as evidence that Coconut literally executes a symbolic BFS algorithm. The authors probe candidate probabilities after successive latent thoughts and observe a transition from broad support over several candidates toward a more concentrated choice. That pattern is analogous to breadth-first exploration followed by pruning.</p>
         </div>
 
         <div class="content-section" id="implicit-cot">
-          <h2>Related method: implicit chain of thought through knowledge distillation</h2>
+          <h2>Related method: implicit CoT distillation</h2>
           <p>A related paper, <a href="https://arxiv.org/abs/2311.01460">“Implicit Chain of Thought Reasoning via Knowledge Distillation”</a>, also moves reasoning away from explicit tokens, but its mechanism is different. Coconut recurrently feeds a model's own hidden state back as an input. The distillation approach transfers hidden reasoning states from an explicit-CoT teacher into a separate student/emulator system.</p>
 
           <figure class="post-figure post-figure-compact">
             <img src="images/figure-14.png" alt="Three-stage implicit chain-of-thought distillation pipeline: mind-reading, thought emulation, and joint optimization" loading="lazy">
-            <figcaption>Figure 14. The three-stage implicit-CoT distillation strategy.</figcaption>
+            <figcaption>Figure 9. The three-stage implicit-CoT distillation strategy.</figcaption>
           </figure>
 
           <h3 id="implicit-cot-mind-reading-the-teacher">Mind-reading the teacher</h3>
@@ -330,24 +260,25 @@
             <li><strong>The curriculum is essential:</strong> the model progressively adapts to its own hidden states as inputs.</li>
             <li><strong>Latent reasoning can preserve alternatives:</strong> the paper's probes suggest parallel exploration before later concentration, especially on planning-heavy graph problems.</li>
             <li><strong>Continuous reasoning is not automatically better:</strong> results depend on the task, the number of latent thoughts, and the training setup. On GSM8K, the paper reports an efficiency–accuracy trade-off rather than universal superiority over explicit CoT.</li>
-            <li><strong>Different latent-CoT methods should not be conflated:</strong> recurrent hidden-state feedback, stepwise internalization, and teacher-state distillation move computation into latent space through distinct mechanisms.</li>
+            <li><strong>Different latent-CoT methods use distinct computational paths:</strong> recurrent hidden-state feedback (Coconut), curriculum token removal, and teacher-state distillation carry very different latency and supervision trade-offs. See <a href="../latent-space-literature-notes/index.html">the companion seven-paper synthesis</a> for a broader comparison, and <a href="../interlat/index.html">Interlat</a> (ACL 2026) for extending continuous hidden-state exchange across multi-agent systems.</li>
           </ul>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources and figure credits</h2>
+          <h2 id="sources-title">References</h2>
           <ol>
-            <li>Shibo Hao et al. <a href="https://arxiv.org/abs/2412.06769">Training Large Language Models to Reason in a Continuous Latent Space</a>.</li>
-            <li>Yuntian Deng, Yejin Choi, and Stuart Shieber. <a href="https://arxiv.org/abs/2405.14838">From Explicit CoT to Implicit CoT: Learning to Internalize CoT Step by Step</a>.</li>
-            <li>Yuntian Deng et al. <a href="https://arxiv.org/abs/2311.01460">Implicit Chain of Thought Reasoning via Knowledge Distillation</a>.</li>
+            <li>Shibo Hao, Sainbayar Sukhbaatar, DiJia Su, Xian Li, Zhiting Hu, Jason Weston, and Yuandong Tian. <a href="https://arxiv.org/abs/2412.06769"><em>Training Large Language Models to Reason in a Continuous Latent Space</em></a>. arXiv:2412.06769, 2024.</li>
+            <li>Yuntian Deng, Yejin Choi, and Stuart Shieber. <a href="https://arxiv.org/abs/2405.14838"><em>From Explicit CoT to Implicit CoT: Learning to Internalize CoT Step by Step</em></a>. arXiv:2405.14838, 2024.</li>
+            <li>Yuntian Deng, Kiran Prasad, Roland Fernandez, Paul Smolensky, Vishrav Chaudhary, and Stuart Shieber. <a href="https://arxiv.org/abs/2311.01460"><em>Implicit Chain of Thought Reasoning via Knowledge Distillation</em></a>. arXiv:2311.01460, 2023.</li>
           </ol>
-          <p class="figure-credit">Figures were preserved from my original reading notes. Figures 1, 8–11, and 13 originate from or reproduce material in the Coconut paper; Figure 7 comes from the stepwise-internalization paper; Figure 14 comes from the implicit-CoT distillation paper. The Transformer walkthrough figures were retained as explanatory context. Chinese annotations in the original notes were translated into English for this post.</p>
+          <p class="figure-credit">Figures 1, 3–8 are reproduced or adapted from Hao et al. (2024); Figure 2 is from Deng, Choi, and Shieber (2024); Figure 9 is from Deng et al. (2023).</p>
         </div>
 
         <footer class="post-footer">
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">&larr; All posts</a>
+          </nav>
           <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
-          <p class="post-back"><a href="../index.html">← Back to Posts</a></p>
         </footer>
       </div>
     </article>

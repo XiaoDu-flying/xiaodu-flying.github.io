@@ -33,8 +33,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -42,12 +43,14 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Research &middot; ACL 2026</p>
         <h1 class="post-title">Interlat: Enabling Agents to Communicate Entirely in Latent Space</h1>
         <p class="post-author">Zhuoyun Du</p>
         <p class="post-meta"><time datetime="2026-08-02">August 2, 2026</time> &middot; 15 min read</p>
-        <div class="post-cover">
-          <img src="../../images/paper/interlat.png" alt="" width="16064" height="5507" fetchpriority="high">
-        </div>
+        <figure class="post-cover">
+          <img src="../../images/paper/interlat.png" alt="Comparison of language-space communication and Interlat, where a reasoning model sends continuous last-layer hidden states through an attention-and-projection adapter to an actor model" width="16064" height="5507" fetchpriority="high">
+          <figcaption>Figure 1. Language communication decodes a thought into tokens and re-embeds them at the receiver; Interlat transmits the continuous hidden-state sequence directly through a learned communication adapter.</figcaption>
+        </figure>
       </header>
 
       <details class="post-toc" open>
@@ -79,25 +82,20 @@
             <li><a href="#semantics">Do the latent messages contain structure?</a></li>
             <li><a href="#scaling">From a pair of agents to communication topologies</a></li>
             <li><a href="#boundaries">What this result does—and does not—establish</a></li>
-            <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources and figure credits</a></li>
+            <li><a href="#takeaways">Key takeaways</a></li>
+            <li><a href="#sources-title">References and figure credits</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">Natural language is a convenient interface between LLM agents, but it is not a neutral one. Interlat replaces tokenized messages with continuous hidden states, then learns to compress those states without forcing them back into words.</p>
-        <p class="post-lead">Most multi-agent systems assume that agents should talk the way people do: one model writes a plan, another reads it, and collaboration happens through text. In our ACL 2026 paper, we ask a more basic question: <strong>does communication between language-model agents need to pass through language at all?</strong> Interlat treats an agent's last-layer hidden states as the message itself. A small learned adapter translates that continuous representation into a form another agent can consume, creating an inter-agent channel that remains entirely in latent space.</p>
+        <p class="post-deck">Replacing discrete token messages with continuous hidden-state exchange—and learning to compress that channel up to 24&times; without decoding intermediate plans back into words.</p>
+        <p class="post-lead">Multi-agent LLM frameworks almost universally inherit human language as their transport protocol: one model serializes a plan into text, and the next model re-parses those tokens from scratch. While single-model latent reasoning methods such as <a href="../continuous-latent-reasoning/index.html">Coconut</a> keep intermediate steps inside one network's hidden states, collaboration across distinct agents still collapses back to discrete vocabulary sampling. In our ACL 2026 paper, we ask a direct systems question: <strong>can LLM agents coordinate entirely in latent space, including across heterogeneous model families?</strong> Interlat transmits a sender's last-layer hidden states through a lightweight communication adapter directly into the receiver's embedding stream, then trains a latent compressor that shortens message generation by up to 24&times; at comparable task success.</p>
 
         <div class="post-note">
-          <h3>Paper and code</h3>
-          <p><a href="https://aclanthology.org/2026.acl-long.1248/">ACL 2026 paper</a> &middot; <a href="https://aclanthology.org/2026.acl-long.1248.pdf">PDF</a> &middot; <a href="https://github.com/XiaoDu-flying/Interlat">Code</a></p>
+          <h3>Paper, code, and slides</h3>
+          <p><a href="https://aclanthology.org/2026.acl-long.1248/">ACL 2026 Paper</a> (Oral Recommended) &middot; <a href="https://aclanthology.org/2026.acl-long.1248.pdf">PDF</a> &middot; <a href="https://arxiv.org/abs/2511.09149">arXiv</a> &middot; <a href="https://github.com/XiaoDu-flying/Interlat">Code</a> &middot; <a href="../../assets/talk_latent.pdf">Talk Slides</a></p>
         </div>
-
-        <figure class="post-figure">
-          <img src="../../images/paper/interlat.png" alt="Comparison of language-space communication and Interlat, where a reasoning model sends continuous last-layer hidden states through an attention-and-projection adapter to an actor model" width="2048" height="734" loading="eager">
-          <figcaption>Figure 1. Language communication decodes a thought into tokens and re-embeds them at the receiver. Interlat sends the continuous hidden-state sequence through a learned communication adapter.</figcaption>
-        </figure>
 
         <div class="content-section" id="language-bottleneck">
           <h2>Language is useful, but lossy</h2>
@@ -406,34 +404,34 @@
             <li><strong>Semantics remain partly opaque.</strong> Structured geometry and causal sensitivity show that the messages carry useful information; they do not make every latent dimension interpretable.</li>
             <li><strong>Safety monitoring becomes harder.</strong> An opaque latent channel could theoretically bypass language-level filters. The reported experiments contain no harmful instructions or actions, but controllable and auditable latent protocols remain an open requirement.</li>
           </ul>
-          <p>The broader opportunity is a hybrid design space. Agents may use text when humans need to inspect, edit, or approve a message, and latent channels when models need a high-capacity internal interface. Communication can become an architectural choice rather than an unquestioned consequence of using language models.</p>
+          <p>The practical design space combines both modalities: natural language where human inspection, policy gating, or cross-vendor APIs are required, and learned latent channels on performance-critical internal hops where models collaborate repeatedly.</p>
         </div>
 
         <div class="content-section" id="takeaways">
-          <h2>Takeaways</h2>
+          <h2>Key takeaways</h2>
           <ul>
-            <li><strong>Tokens are not the only possible agent interface.</strong> Last-layer hidden states can be transmitted through a learned adapter and consumed directly as receiver embeddings.</li>
-            <li><strong>Behavioral supervision matters.</strong> Matched/mismatched separation and plan regulation help prevent the actor from ignoring the message or exploiting an arbitrary shortcut.</li>
-            <li><strong>Compression must be learned.</strong> Latent autoregression reorganizes information into a short trajectory; simply truncating a full sequence is much less reliable.</li>
-            <li><strong>The strongest evidence is causal and behavioral.</strong> Perturbations hurt, cross-model transfer works, and ablations identify the adapter and curriculum as essential.</li>
-            <li><strong>This is a starting point.</strong> Larger teams, richer topologies, interpretability, controllability, and secure latent protocols remain open problems.</li>
+            <li><strong>Continuous inter-agent interfaces work across model families.</strong> Last-layer hidden states mapped through a lightweight attention-projection adapter outperform matched text protocols on ALFWorld and transfer from Qwen senders to Llama receivers.</li>
+            <li><strong>End-task cross-entropy alone undertrains the channel.</strong> Combining contrastive message separation (\(\mathcal{L}_{\mathrm{sep}}\)), plan-aligned regularization (\(\mathcal{L}_{\mathrm{align}}\)), and a token-to-latent prefix curriculum prevents receiver shortcutting.</li>
+            <li><strong>Functional compression beats truncation.</strong> Training latent autoregression against uncertainty-weighted receiver KL and feature geometry cuts message-generation time from 9.19 s to 0.39 s (and 0.20 s with the lightweight bridge) while preserving task utility.</li>
+            <li><strong>Topology design shapes latent gains.</strong> Parallel multi-agent trees that fuse complementary latent states outperform purely sequential chains at matched scale.</li>
           </ul>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources and figure credits</h2>
+          <h2 id="sources-title">References and figure credits</h2>
           <ol>
-            <li>Zhuoyun Du, Runze Wang, Huiyu Bai, Zouying Cao, Xiaoyong Zhu, Yu Cheng, Bo Zheng, Wei Chen, and Haochao Ying. <a href="https://aclanthology.org/2026.acl-long.1248/">Enabling Agents to Communicate Entirely in Latent Space</a>. ACL 2026.</li>
-            <li><a href="https://arxiv.org/abs/2511.09149">ArXiv manuscript and supplementary material</a>.</li>
-            <li><a href="https://github.com/XiaoDu-flying/Interlat">Interlat implementation</a>.</li>
+            <li>Zhuoyun Du*, Runze Wang*, Huiyu Bai, Zouying Cao, Xiaoyong Zhu, Yu Cheng, Bo Zheng, Wei Chen, and Haochao Ying. <a href="https://aclanthology.org/2026.acl-long.1248/"><em>Enabling Agents to Communicate Entirely in Latent Space</em></a>. ACL 2026.</li>
+            <li><a href="https://arxiv.org/abs/2511.09149">arXiv preprint and technical appendix (arXiv:2511.09149)</a> &middot; <a href="https://github.com/XiaoDu-flying/Interlat">Official PyTorch implementation</a>.</li>
+            <li>Related background on single-model continuous reasoning: <a href="../continuous-latent-reasoning/index.html">Coconut walkthrough</a> and <a href="../latent-space-literature-notes/index.html">Latent-space representation notes</a>.</li>
           </ol>
-          <p class="figure-credit">Figure 1 is the Interlat overview used on my research page. Figures 2–6 were rendered from my ACL 2026 presentation and edited only through selection and captioning. The equations follow the manuscript's notation; refer to the paper and appendix for complete normalization, sampling, and implementation details.</p>
+          <p class="figure-credit">Figure 1 is the Interlat architecture overview; Figures 2–6 are adapted from our ACL 2026 paper and talk slides. Equations follow the paper's notation; see the appendix for full hyperparameter and normalization details.</p>
         </div>
 
         <footer class="post-footer">
+          <nav class="post-back" aria-label="Post navigation">
+            <a href="../index.html">&larr; All posts</a>
+          </nav>
           <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
-          <p class="post-back"><a href="../index.html">&larr; Back to Posts</a></p>
         </footer>
       </div>
     </article>

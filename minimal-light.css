@@ -32,9 +32,13 @@ details[open] > summary { margin-bottom: 18px; }
 .post-preview h3 { font-size: 18px; line-height: 1.4; margin-bottom: 7px; }
 .post-preview p { margin-bottom: 7px; }
 .post-preview-meta, .post-meta, .post-kicker { font-size: 13px; color: #888; }
+.section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.section-header h2 { margin-bottom: 12px; }
+.section-action { font-size: 13px; white-space: nowrap; }
 .compact-post-list { list-style: none; margin: 0 0 8px; padding: 0; }
 .compact-post-list li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 10px; margin-bottom: 6px; line-height: 1.35; }
-.compact-post-list time { color: #888; font-size: 13px; white-space: nowrap; }
+.compact-post-list time, .post-venue { color: #888; font-size: 13px; white-space: nowrap; }
+.compact-post-list .post-item-title { min-width: 0; overflow-wrap: anywhere; }
 .compact-post-list a { overflow-wrap: anywhere; }
 .more-posts { font-size: 14px; }
 .more-posts[open] > summary { margin-bottom: 8px; }

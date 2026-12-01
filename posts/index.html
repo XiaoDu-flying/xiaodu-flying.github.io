@@ -28,75 +28,76 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../index.html#about">About</a>
         <a href="../index.html#publications">Publications</a>
-        <a href="../index.html#experience">Experience</a>
         <a href="./index.html" aria-current="page">Posts</a>
+        <a href="../index.html#talks">Talks</a>
+        <a href="../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
 
   <main id="main" tabindex="-1" class="posts-archive">
     <h1 class="posts-heading">Posts</h1>
-    <p class="posts-intro">Research notes on agents, reasoning, learning, and the systems around them.</p>
+    <p class="posts-intro">Research notes, empirical analyses, and technical syntheses on agents, latent-space computation, and post-training.</p>
 
     <div class="post-list">
       <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2026-12-01">December 1, 2026</time> <span>14 min read</span></p>
+        <p class="post-preview-meta"><time datetime="2026-12-01">December 1, 2026</time> <span>14 min read</span> <span class="post-preview-kicker">Research Note</span></p>
         <h2><a href="evaluating-test-time-depth/index.html">Does Extra Depth Improve Decisions? Evaluating Looped Layers Beyond Score Gaps</a></h2>
-        <p>Why wider average logit margins can hide new no-op errors when looping frozen Transformer layers, and how to select test-time depth under a fixed compute budget.</p>
+        <p>Why wider average logit margins can conceal sharp drops in paired decision accuracy when looping frozen Transformer layers—and how to select test-time depth under a fixed compute budget.</p>
       </article>
 
       <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2026-08-03">August 3, 2026</time> <span>20 min read</span></p>
+        <p class="post-preview-meta"><time datetime="2026-08-03">August 3, 2026</time> <span>20 min read</span> <span class="post-preview-kicker">Synthesis</span></p>
         <h2><a href="engineering-self-improving-agents/index.html">Engineering Self-Improving Agents: From Context to Harness Evolution</a></h2>
-        <p>A synthesis of harness evolution, context engineering, reward hacking, and scaling laws—and how they jointly shape reliable self-improving agents.</p>
+        <p>How runtime harnesses, active context curation, evaluator boundaries, and scaling laws jointly govern whether an agent system improves on real tasks or hacks its proxy metric.</p>
       </article>
 
       <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2026-08-02">August 2, 2026</time> <span>15 min read</span></p>
+        <p class="post-preview-meta"><time datetime="2026-08-02">August 2, 2026</time> <span>15 min read</span> <span class="post-preview-kicker">ACL 2026</span></p>
         <h2><a href="interlat/index.html">Interlat: Enabling Agents to Communicate Entirely in Latent Space</a></h2>
-        <p>How continuous hidden states, a learned communication adapter, and latent-space compression create a new interface for multi-agent collaboration.</p>
+        <p>Replacing discrete token messages with continuous hidden-state exchange across heterogeneous models, and compressing latent communication by up to 24&times; without decoding back into text.</p>
       </article>
 
       <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2026-06-26">June 26, 2026</time> <span>13 min read</span></p>
+        <p class="post-preview-meta"><time datetime="2026-06-26">June 26, 2026</time> <span>13 min read</span> <span class="post-preview-kicker">Synthesis</span></p>
         <h2><a href="faithful-llm-user-simulation/index.html">Faithful LLM User Simulation: Closing the Gap Between Synthetic Users and Real People</a></h2>
-        <p>Why cooperative synthetic users create an easy mode for agent evaluation, and how persona, knowledge, memory, multi-turn learning, and human calibration can close the gap.</p>
+        <p>Why over-cooperative synthetic users turn interactive agent evaluation into an easy mode, and how epistemic isolation, coevolution, multi-turn RL, and human calibration close the Sim2Real gap.</p>
       </article>
 
       <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2025-06-25">June 25, 2025</time> <span>12 min read</span></p>
-        <h2><a href="darwin-godel-machine/index.html">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</a></h2>
-        <p>How self-modifying code, benchmark feedback, and a branching archive turn recursive improvement into an executable search process.</p>
-      </article>
-
-      <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2025-01-24">January 24, 2025</time> <span>10 min read</span></p>
-        <h2><a href="latent-space-literature-notes/index.html">Latent Space: From Continuous Reasoning to Representation Analysis</a></h2>
-        <p>A guided synthesis of how language models can move computation beyond explicit tokens—and how we can train, inspect, and evaluate what happens there.</p>
-      </article>
-
-      <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2025-01-09">January 9, 2025</time> <span>18 min read</span></p>
-        <h2><a href="continuous-latent-reasoning/index.html">Training Large Language Models to Reason in a Continuous Latent Space</a></h2>
-        <p>A guided reading of Coconut: how continuous thoughts replace discrete reasoning tokens, how the staged curriculum works, and why latent states may preserve multiple reasoning paths.</p>
-      </article>
-
-      <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2024-09-30">September 30, 2024</time> <span>8 min read</span></p>
-        <h2><a href="agents-from-google/index.html">Agents from Google: A Systems View of Models, Tools, and Orchestration</a></h2>
-        <p>A systems-oriented guide to what turns a language model into an agent and how tool interfaces shape control, data flow, and reliability.</p>
-      </article>
-
-      <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2024-06-05">June 5, 2024</time> <span>10 min read</span></p>
-        <h2><a href="long-horizon-agents-durable-state/index.html">Long-Horizon Agents Need Long-Lived State, Not Just Long Context</a></h2>
-        <p>Why persistent workspaces, explicit artifacts, provenance, and local revision matter more than simply fitting a longer trajectory into context.</p>
-      </article>
-
-      <article class="post-preview">
-        <p class="post-preview-meta"><time datetime="2024-04-14">April 14, 2024</time> <span>10 min read</span></p>
+        <p class="post-preview-meta"><time datetime="2026-05-12">May 12, 2026</time> <span>10 min read</span> <span class="post-preview-kicker">Synthesis</span></p>
         <h2><a href="multi-turn-llm-post-training/index.html">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</a></h2>
-        <p>How Q-functions and trajectory-level preferences turn delayed conversational outcomes into trainable signals while respecting tool and user feedback.</p>
+        <p>Bridging delayed conversational outcomes to token-level policy updates via response-level Q-functions, masked multi-turn preference optimization, and on-policy rollout flywheels.</p>
+      </article>
+
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2026-03-18">March 18, 2026</time> <span>10 min read</span> <span class="post-preview-kicker">Synthesis</span></p>
+        <h2><a href="long-horizon-agents-durable-state/index.html">Long-Horizon Agents Need Long-Lived State, Not Just Long Context</a></h2>
+        <p>Why deep-research agents regress on 16–27% of verified content during multi-turn revisions—and how typed file workspaces, provenance, and scoped patches turn extra compute into cumulative progress.</p>
+      </article>
+
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-06-25">June 25, 2025</time> <span>12 min read</span> <span class="post-preview-kicker">Paper Analysis</span></p>
+        <h2><a href="darwin-godel-machine/index.html">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</a></h2>
+        <p>Replacing formal utility proofs with staged benchmark funnels and a branching lineage archive to evolve coding-agent harnesses around frozen foundation models.</p>
+      </article>
+
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-01-24">January 24, 2025</time> <span>10 min read</span> <span class="post-preview-kicker">Literature Review</span></p>
+        <h2><a href="latent-space-literature-notes/index.html">Latent Space: From Continuous Reasoning to Representation Analysis</a></h2>
+        <p>Comparing seven papers across recurrent continuous thoughts, internalized CoT, hidden-state distillation, multi-hop entity recall, and Patchscopes activation readouts.</p>
+      </article>
+
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2025-01-09">January 9, 2025</time> <span>13 min read</span> <span class="post-preview-kicker">Walkthrough</span></p>
+        <h2><a href="continuous-latent-reasoning/index.html">Training Large Language Models to Reason in a Continuous Latent Space</a></h2>
+        <p>An architectural walkthrough of Coconut: continuous hidden-state feedback, staged CoT-to-latent curriculum training, ProsQA branching behavior, and multimodal distillation.</p>
+      </article>
+
+      <article class="post-preview">
+        <p class="post-preview-meta"><time datetime="2024-09-30">September 30, 2024</time> <span>8 min read</span> <span class="post-preview-kicker">Systems Note</span></p>
+        <h2><a href="agents-from-google/index.html">Agents from Google: A Systems View of Models, Tools, and Orchestration</a></h2>
+        <p>How orchestration loops, agent- versus client-side tool execution boundaries, and retrieval grounding turn stateless models into controllable software systems.</p>
       </article>
     </div>
   </main>

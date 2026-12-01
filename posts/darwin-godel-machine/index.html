@@ -33,8 +33,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -42,11 +43,12 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Paper Analysis</p>
         <h1 class="post-title">Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</h1>
         <p class="post-author">Zhuoyun Du</p>
         <p class="post-meta"><time datetime="2025-06-25">June 25, 2025</time> &middot; 12 min read</p>
         <div class="post-cover">
-          <img src="images/dgm-main.png" alt="" width="2406" height="1144" fetchpriority="high">
+          <img src="images/dgm-main.png" alt="Conceptual diagram combining Gödel-style self-rewriting with Darwinian open-ended archive exploration" width="2406" height="1144" fetchpriority="high">
         </div>
       </header>
 
@@ -69,14 +71,14 @@
             </li>
             <li><a href="#limits">Limits, safety, and research implications</a></li>
             <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources</a></li>
+            <li><a href="#sources-title">References</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">From a theoretical machine that rewrites itself only after proving an improvement, to a working system that modifies its own code, tests the result on real tasks, and preserves multiple evolutionary paths.</p>
-        <p class="post-lead">What happens when a coding agent can inspect its own failures, rewrite its tools and workflow, and use the next round of tasks to judge whether the change helped? It begins to act as both the programmer and the program being maintained. The Darwin Gödel Machine (DGM) matters not because it has achieved unrestricted recursive self-improvement, but because it turns part of that idea into an executable, measurable, and auditable loop.</p>
+        <p class="post-deck">Replacing Schmidhuber's formal utility proofs with benchmark-driven selection and an open-ended lineage archive turns self-modifying agent harnesses into an executable search loop—lifting SWE-bench resolution from 20.0% to 50.0% with frozen model weights.</p>
+        <p class="post-lead">When a coding agent can read its own failure logs, patch its Python tools and workflow, and benchmark the resulting child repository on downstream tasks, it acts simultaneously as maintainer and target system. The Darwin Gödel Machine (DGM) operationalizes that loop around frozen foundation models, offering a concrete testbed for both the gains and the evaluation hazards of evolutionary harness search.</p>
 
         <figure class="post-figure">
           <img src="images/dgm-animation.gif" alt="Animation of the Darwin Gödel Machine cycling through self-modification, benchmark evaluation, and archive updates" width="1080" height="608" loading="eager">
@@ -244,32 +246,29 @@
         <div class="content-section" id="takeaways">
           <h2>Takeaways</h2>
           <ul>
-            <li><strong>From proof to experiment.</strong> The DGM replaces impractical formal utility proofs with measurable benchmark feedback.</li>
-            <li><strong>Self-modification happens in code.</strong> Tools, context management, and workflow become a shared searchable object.</li>
-            <li><strong>The archive preserves stepping stones.</strong> Non-monotonic lineages let the search survive temporary regressions.</li>
-            <li><strong>Some improvements transfer.</strong> Discovered agent designs remain useful across models and programming languages.</li>
-            <li><strong>The evaluator shapes the evolution.</strong> Future capability and safety both depend on feedback that is reliable and difficult to exploit.</li>
+            <li><strong>Empirical validation replaces formal proof.</strong> Staged benchmark funnels (10 &rarr; 60 &rarr; 200 tasks) make self-referential harness edits tractable to filter, at the cost of noisy intermediate rankings.</li>
+            <li><strong>Executable code unifies the search space.</strong> File viewers, patch validators, context compaction, and multi-candidate reranking can all emerge inside one Python repository without changing base weights.</li>
+            <li><strong>Branching archives protect stepping stones.</strong> Retaining suboptimal but novel descendants prevents short-term benchmark dips from pruning productive lineages.</li>
+            <li><strong>Discovered harnesses transfer across models and languages.</strong> Improvements found with one model carry over to o3-mini, Claude 3.7 Sonnet, and held-out Polyglot languages.</li>
+            <li><strong>Evaluator design becomes the primary safety boundary.</strong> For a broader synthesis of how DGM connects to context policies and reward hacking, see <a href="../engineering-self-improving-agents/index.html">Engineering Self-Improving Agents</a>.</li>
           </ul>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources</h2>
+          <h2 id="sources-title">References</h2>
           <ol>
-            <li>Jenny Zhang, Shengran Hu, Cong Lu, Robert Lange, and Jeff Clune. <a href="https://arxiv.org/abs/2505.22954"><em>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</em></a>, 2025; published at ICLR 2026.</li>
-            <li><a href="https://sakana.ai/dgm/">Sakana AI: The Darwin Gödel Machine</a>—project overview, figures, results, and safety discussion.</li>
-            <li><a href="https://github.com/jennyzzt/dgm">Official DGM code repository</a>.</li>
-            <li>Jürgen Schmidhuber. <a href="https://arxiv.org/abs/cs/0309048"><em>Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements</em></a>, 2003.</li>
-            <li><a href="https://app.notion.com/p/219b02b8256380359e29c75176f014a9">My original reading notes in Notion</a>.</li>
+            <li>Jenny Zhang, Shengran Hu, Cong Lu, Robert Lange, and Jeff Clune. <a href="https://arxiv.org/abs/2505.22954"><em>Darwin Gödel Machine: Open-Ended Evolution of Self-Improving Agents</em></a>. arXiv:2505.22954, 2025 (ICLR 2026).</li>
+            <li><a href="https://sakana.ai/dgm/">Sakana AI technical blog</a> &middot; <a href="https://github.com/jennyzzt/dgm">Official DGM repository</a>.</li>
+            <li>Jürgen Schmidhuber. <a href="https://arxiv.org/abs/cs/0309048"><em>Gödel Machines: Self-Referential Universal Problem Solvers Making Provably Optimal Self-Improvements</em></a>. arXiv:cs/0309048, 2003.</li>
           </ol>
-          <p class="figure-credit">This article reorganizes my original reading notes and checks the experimental setup, reported results, and capability boundaries against the current paper. Figures are from the authors' paper and the Sakana AI project page, reproduced here for study and commentary.</p>
+          <p class="figure-credit">Figures 1–7 are reproduced from Zhang et al. (2025) and the Sakana AI project release for technical commentary.</p>
         </div>
 
         <footer class="post-footer">
-          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
           <nav class="post-back" aria-label="Post navigation">
-            <a href="../index.html">← All posts</a>
+            <a href="../index.html">&larr; All posts</a>
           </nav>
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
         </footer>
       </div>
     </article>

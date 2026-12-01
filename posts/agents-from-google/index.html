@@ -29,8 +29,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -38,12 +39,14 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Systems Note</p>
         <h1 class="post-title">Agents from Google: A Systems View of Models, Tools, and Orchestration</h1>
         <p class="post-author">Zhuoyun Du</p>
         <p class="post-meta"><time datetime="2024-09-30">September 30, 2024</time> &middot; 8 min read</p>
-        <div class="post-cover">
-          <img src="images/agent-architecture.png" alt="" width="950" height="450" fetchpriority="high">
-        </div>
+        <figure class="post-cover">
+          <img src="images/agent-architecture.png" alt="Diagram of an agent runtime containing orchestration, memory, model-based reasoning, a model, and tools, connected to a user query and response." width="950" height="450" fetchpriority="high">
+          <figcaption>Figure 1. General agent runtime combining model reasoning, memory, orchestration, and external tools. Adapted from Google (2024).</figcaption>
+        </figure>
       </header>
 
       <details class="post-toc" open>
@@ -74,35 +77,30 @@
             </li>
             <li><a href="#targeted-learning">Targeted learning</a></li>
             <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources</a></li>
+            <li><a href="#sources-title">References</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">A systems-oriented guide to what turns a language model into an agent, how tool interfaces shape control and data flow, and where learning enters the architecture.</p>
+        <p class="post-deck">How runtime orchestration, client- versus agent-side tool execution, and retrieval grounding turn a stateless language model into a controllable software system.</p>
         <p class="post-lead">
-          A language model can reason about a request, but reasoning alone does not let it inspect a private database, reserve a flight, or continue working across multiple turns. Google's <em>Agents</em> white paper offers a compact systems view of the missing pieces. Its central claim is architectural: an agent is not simply a more capable model. It is an application that combines a model, a set of tools, and an orchestration loop to observe, decide, and act toward a goal.
+          On its own, a pretrained language model cannot query a live database, enforce authentication boundaries, or commit state changes across turns. Google's <em>Agents</em> white paper frames agency as a systems architecture problem: wrapping one or more models inside an orchestration loop, a memory state, and typed tool interfaces whose execution location dictates security and control flow.
         </p>
 
         <div class="content-section" id="what-is-an-agent">
           <h2>What is an agent?</h2>
           <p>
-            An agent is an application that pursues a goal by observing its environment and acting through the tools available to it. The important word is <em>pursues</em>. Rather than waiting for a human to prescribe every step, the system can choose a next action, inspect the result, and revise its plan.
+            An agent is an application that pursues a goal by observing its environment and acting through the tools available to it. Rather than waiting for a human caller to script every intermediate prompt, the runtime selects an action, inspects the returned observation, and updates its plan until a stopping condition holds.
           </p>
           <p>
-            Agency is therefore a property of the entire runtime, not of the language model alone. The model may generate the reasoning behind the next action, but the surrounding application supplies memory, permissions, tool definitions, execution, and the feedback that closes the loop.
+            Capabilities and failure modes therefore belong to the coupled runtime—memory schema, permission gates, tool definitions, retry logic, and model reasoning—together.
           </p>
         </div>
 
         <div class="content-section" id="three-components">
           <h2>The three core components</h2>
-          <p>The white paper divides a basic agent into three cooperating parts:</p>
-
-          <figure class="post-figure">
-            <img src="images/agent-architecture.png" alt="Diagram of an agent runtime containing orchestration, memory, model-based reasoning, a model, and tools, connected to a user query and response." width="950" height="450" loading="eager">
-            <figcaption>Figure 1. A general agent runtime. Adapted from Google, <em>Agents</em>.</figcaption>
-          </figure>
+          <p>The white paper decomposes a production agent into three cooperating layers (Figure 1 above):</p>
 
           <h3 id="three-components-the-model">The model</h3>
           <p>
@@ -260,25 +258,23 @@
             <li><strong>Reliability is end-to-end.</strong> A better model helps, but validation, permissions, recovery, retrieval quality, and stopping rules remain system-level responsibilities.</li>
           </ul>
           <p>
-            As tools and reasoning improve, specialized agents may be composed into a broader "mixture of agent experts." The white paper closes with appropriately practical advice: complex agent architectures require experimentation and refinement because the right balance of model, tools, and orchestration depends on the task and its operational constraints.
+            Later posts on this site examine two layers that grow directly out of this architecture: <a href="../long-horizon-agents-durable-state/index.html">external file-system workspaces for long-horizon state</a> and <a href="../engineering-self-improving-agents/index.html">automated harness evolution</a>.
           </p>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources</h2>
+          <h2 id="sources-title">References</h2>
           <ol>
-            <li>Julia Wiesinger, Patrick Marlow, and Vladimir Vuskovic. <a href="https://www.kaggle.com/whitepaper-agents"><em>Agents</em></a>. Google, September 2024.</li>
-            <li><a href="https://app.notion.com/p/1a0b02b8256381969386d9b1803a7858">My original reading notes in Notion</a>.</li>
+            <li>Julia Wiesinger, Patrick Marlow, and Vladimir Vuskovic. <a href="https://www.kaggle.com/whitepaper-agents"><em>Agents</em></a>. Google White Paper, September 2024.</li>
           </ol>
-          <p class="figure-credit">Figures are cropped from the Google white paper for commentary and study. The explanatory text is my own synthesis of the paper and the original reading notes.</p>
+          <p class="figure-credit">Figures 1–6 are adapted from Wiesinger, Marlow, and Vuskovic (2024) for technical commentary.</p>
         </div>
 
         <footer class="post-footer">
-          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
           <nav class="post-back" aria-label="Post navigation">
-            <a href="../index.html">Back to all posts</a>
+            <a href="../index.html">&larr; All posts</a>
           </nav>
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
         </footer>
       </div>
     </article>

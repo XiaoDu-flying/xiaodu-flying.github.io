@@ -33,8 +33,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -42,11 +43,12 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Technical Synthesis</p>
         <h1 class="post-title">Engineering Self-Improving Agents: From Context to Harness Evolution</h1>
         <p class="post-author">Zhuoyun Du</p>
         <p class="post-meta"><time datetime="2026-08-03">August 3, 2026</time> &middot; 20 min read</p>
         <div class="post-cover">
-          <img src="images/harness-loop.png" alt="" width="3248" height="1080" fetchpriority="high">
+          <img src="images/harness-loop.png" alt="Coding-agent harness loop connecting an LLM to planning, context management, tools, execution, and evaluation" width="3248" height="1080" fetchpriority="high">
         </div>
       </header>
 
@@ -94,32 +96,32 @@
               </ol>
             </li>
             <li><a href="#principles">A practical design framework</a></li>
-            <li><a href="#takeaways">Takeaways</a></li>
+            <li><a href="#takeaways">Summary and open bottlenecks</a></li>
             <li><a href="#sources-title">Primary readings and references</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">A stronger model is not automatically a better agent. Reliable improvement depends on how capacity scales, what the model sees, how it acts, how success is measured, and whether the optimization loop learns the task or merely hacks its reward.</p>
+        <p class="post-deck">How runtime harnesses, active context curation, evaluator design, and pretraining scaling laws jointly govern whether an agent system improves on real tasks—or overfits its proxy metric.</p>
         <p class="post-lead">
-          Discussions of self-improving AI often jump directly to a model rewriting its own weights. The systems we can build and study today suggest a more practical path. A model first becomes more effective by improving the machinery around it: its context, memory, tools, workflow, evaluator, and permission boundaries. Once that machinery is executable and measurable, the agent can begin to diagnose failures and propose changes to its own runtime. This is less cinematic than unconstrained recursive self-improvement, but it is concrete enough to test—and difficult enough to expose the real bottlenecks.
+          When people talk about self-improving AI, they usually picture a model updating its own weights online. In practice, today's working self-improvement loops operate one layer higher: they optimize the executable <em>harness</em> around a frozen or periodically post-trained model—its context policy, memory schema, tool interfaces, control flow, and verification gates. Making that surrounding runtime explicit and measurable lets an agent inspect failure traces and propose targeted patches to its own scaffolding, while exposing the exact bottlenecks—evaluator gaming, regression drift, and credit attribution—that any deeper recursive loop must eventually solve.
         </p>
 
         <div class="post-note">
-          <h3>Source note</h3>
-          <p>This is an independent reading synthesis, not a translation. It is based primarily on Lilian Weng's <a href="https://lilianweng.github.io/posts/2026-07-04-harness/"><em>Harness Engineering for Self-Improvement</em></a>, <a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"><em>Reward Hacking in Reinforcement Learning</em></a>, and <a href="https://lilianweng.github.io/posts/2026-06-24-scaling-laws/"><em>Scaling Laws, Carefully</em></a>, together with Anthropic's <a href="https://www.anthropic.com/engineering/building-effective-agents"><em>Building Effective Agents</em></a> and <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><em>Effective Context Engineering for AI Agents</em></a>. The organization and conclusions below are my own synthesis of those readings.</p>
+          <h3>Scope and primary readings</h3>
+          <p>This essay synthesizes three strands of literature that are usually discussed separately: runtime harness optimization (Lilian Weng's <a href="https://lilianweng.github.io/posts/2026-07-04-harness/"><em>Harness Engineering for Self-Improvement</em></a>; Anthropic's <a href="https://www.anthropic.com/engineering/building-effective-agents"><em>Building Effective Agents</em></a> and <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><em>Effective Context Engineering</em></a>), proxy gaming (<a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"><em>Reward Hacking in RL</em></a>), and compute allocation (<a href="https://lilianweng.github.io/posts/2026-06-24-scaling-laws/"><em>Scaling Laws, Carefully</em></a>), alongside recent papers on evolving contexts and multi-agent architectures.</p>
         </div>
 
         <div class="content-section" id="agent-system">
           <h2>The agent is a system, not a model call</h2>
-          <p>A language model produces the next tokens from the context it receives. An agent must do more: maintain state across steps, decide when to call tools, interpret their results, recover from errors, and determine when the task is complete. The useful unit of analysis is therefore not the base model alone but the complete system in which it operates.</p>
+          <p>A raw model call maps a token prefix to a continuation. Deployed agents have to maintain state across dozens of turns, choose tools, parse noisy environment outputs, recover from bad assumptions, and decide when stopping criteria are actually met. Evaluating or optimizing an agent therefore requires treating the surrounding runtime as a first-class object alongside the weights:</p>
 
           <div class="equation">\[
             \text{Agent behavior}=f(\text{model},\text{context},\text{tools},\text{workflow},\text{evaluator},\text{permissions})
           \]</div>
 
-          <p>I use <em>harness</em> for this surrounding runtime. It includes the instructions and examples given to the model, but it also includes file access, memory, control flow, subagent configuration, evaluation, and security boundaries. This is why two products built on the same model can behave very differently: they expose different action spaces, preserve different evidence, and close the loop between action and feedback in different ways.</p>
+          <p>Following recent engineering practice, I use <em>harness</em> for this runtime layer: system instructions, tool schemas, <a href="../long-horizon-agents-durable-state/index.html">durable file-system state</a>, subagent routing, verifier hooks, and permission boundaries. Two systems wrapping the exact same checkpoint routinely diverge by 20+ percentage points on coding or research benchmarks because they expose different action spaces, preserve different failure evidence, and verify intermediate steps differently.</p>
 
           <p>A useful harness usually contains three recurring patterns:</p>
           <ol>
@@ -265,7 +267,7 @@
           <h3 id="self-improvement-why-preserve-multiple-candidates">Why preserve multiple candidates?</h3>
           <p>A greedy improvement loop can become trapped near the current best design. A change that temporarily lowers benchmark performance may still create a useful stepping stone. Evolutionary systems preserve a population or archive so that weaker but distinct branches can be revisited.</p>
 
-          <p>The <a href="https://arxiv.org/abs/2505.22954">Darwin G&ouml;del Machine (DGM)</a> applies this idea to an agent's own editable harness repository. A parent agent reads its evaluation logs, modifies its code, and produces a child that is evaluated before entering the archive. The base model remains fixed; the gains come from changes to tools, context management, patch validation, and review workflows. This makes DGM an example of harness evolution, not model-weight self-improvement.</p>
+          <p>The <a href="../darwin-godel-machine/index.html">Darwin G&ouml;del Machine (DGM)</a> applies this idea to an agent's own editable harness repository (<a href="https://arxiv.org/abs/2505.22954">Zhang et al., 2025</a>). A parent agent reads its evaluation logs, modifies its Python tools and workflow, and produces a child that is benchmarked before entering a branching archive. Similarly, in multi-agent orchestration, frameworks such as <a href="https://aclanthology.org/2026.findings-acl.1534.pdf">Learning to Evolve</a> treat role prompts and communication topology as a textual parameter graph that can be optimized iteratively from task feedback without touching base-model weights.</p>
 
           <p>The archive matters because search is rarely monotonic. Preserving branches creates room for exploration, but it also raises the cost of evaluation and the risk of overfitting to a benchmark. Diversity is useful only when the evaluator can distinguish genuine capability from a novel way of exploiting the test.</p>
 
@@ -517,21 +519,18 @@
             <li>Keep evaluators, permissions, budgets, and audit logs outside the editable workspace.</li>
           </ol>
 
-          <p>This is a slower picture of self-improvement than unrestricted self-rewriting. It is also a more useful one, because every step can be observed, challenged, and rolled back.</p>
+          <p>Treating harness updates like production software releases—requiring a causal hypothesis, a diff, a regression suite, and read-only evaluation authority—trades raw search speed for changes that remain debuggable and reversible.</p>
         </div>
 
         <div class="content-section" id="takeaways">
-          <h2>Takeaways</h2>
+          <h2>Summary and open bottlenecks</h2>
           <ul>
-            <li><strong>An agent is a coupled system.</strong> Model capability, context, tools, workflow, evaluation, and permissions jointly determine behavior.</li>
-            <li><strong>Context is an attention allocation problem.</strong> Longer windows help, but they do not decide what is relevant, current, or trustworthy.</li>
-            <li><strong>Autonomy should be earned by task uncertainty.</strong> Fixed workflows remain preferable when the path and checks are known.</li>
-            <li><strong>Self-improvement should be evidence driven.</strong> Failure diagnosis, bounded edits, held-out evaluation, and regression protection matter more than the fact that code is self-modifiable.</li>
-            <li><strong>The evaluator is part of the safety boundary.</strong> An agent must not control the authority that certifies its own improvement.</li>
-            <li><strong>Harness evolution and model learning are complementary.</strong> Better systems expose more of a model's capability; better models can improve those systems more effectively.</li>
+            <li><strong>Runtime scaffolding is a major capability lever.</strong> Context curation, tool ergonomics, durable state, and verification gates routinely account for double-digit swings in task completion at fixed model weights.</li>
+            <li><strong>Context is an attention budget, not an append-only log.</strong> Hybrid preload-plus-retrieval, structured compaction, and subagent isolation each trade off recall against stale-guidance or handoff loss.</li>
+            <li><strong>Evaluator independence bounds recursive search.</strong> Whenever an agent edits its own harness, test harnesses, permissions, budgets, and judge prompts must live outside the writable workspace.</li>
+            <li><strong>Open problem—credit attribution in long traces.</strong> Even with full trajectory logs, isolating which specific tool schema or middleware branch caused a 40-step run to fail remains noisy and sample-inefficient.</li>
+            <li><strong>Open problem—co-adapting weights and harnesses.</strong> Post-training a model on trajectories from one harness can over-specialize it to that exact interface, while evolving a harness around a frozen model hits capability ceilings; jointly scheduling RL post-training and harness search remains largely unexplored.</li>
           </ul>
-
-          <p>The deepest shift is from optimizing outputs to optimizing the process that repeatedly produces outputs. Prompts become contexts, contexts become managed state, workflows become editable programs, and programs become candidates in an improvement loop. The closer the loop moves toward modifying itself, the more important observability, independent evaluation, and protected boundaries become.</p>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
@@ -540,26 +539,26 @@
             <li>Weng, Lilian. <a href="https://lilianweng.github.io/posts/2026-07-04-harness/"><em>Harness Engineering for Self-Improvement</em></a>. Lil'Log, July 2026.</li>
             <li>Weng, Lilian. <a href="https://lilianweng.github.io/posts/2024-11-28-reward-hacking/"><em>Reward Hacking in Reinforcement Learning</em></a>. Lil'Log, November 2024.</li>
             <li>Weng, Lilian. <a href="https://lilianweng.github.io/posts/2026-06-24-scaling-laws/"><em>Scaling Laws, Carefully</em></a>. Lil'Log, June 2026.</li>
-            <li>Anthropic. <a href="https://www.anthropic.com/engineering/building-effective-agents"><em>Building Effective Agents</em></a>. December 19, 2024.</li>
-            <li>Anthropic. <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><em>Effective Context Engineering for AI Agents</em></a>. September 29, 2025.</li>
+            <li>Anthropic. <a href="https://www.anthropic.com/engineering/building-effective-agents"><em>Building Effective Agents</em></a>. December 2024.</li>
+            <li>Anthropic. <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"><em>Effective Context Engineering for AI Agents</em></a>. September 2025.</li>
             <li>Zhang et al. <a href="https://arxiv.org/abs/2510.04618"><em>Agentic Context Engineering: Evolving Contexts for Self-Improving Language Models</em></a>. ICLR 2026.</li>
             <li>Ye et al. <a href="https://arxiv.org/abs/2601.21557"><em>Meta Context Engineering via Agentic Skill Evolution</em></a>. 2026.</li>
             <li>Lee et al. <a href="https://arxiv.org/abs/2603.28052"><em>Meta-Harness: End-to-End Optimization of Model Harnesses</em></a>. 2026.</li>
             <li>Zhang et al. <a href="https://arxiv.org/abs/2606.09498"><em>Self-Harness: Harnesses That Improve Themselves</em></a>. 2026.</li>
             <li>Lin et al. <a href="https://arxiv.org/abs/2604.25850"><em>Agentic Harness Engineering: Observability-Driven Automatic Evolution of Coding-Agent Harnesses</em></a>. 2026.</li>
-            <li>Zhang et al. <a href="https://arxiv.org/abs/2505.22954"><em>Darwin G&ouml;del Machine: Open-Ended Evolution of Self-Improving Agents</em></a>. 2025.</li>
+            <li>Zhang et al. <a href="https://arxiv.org/abs/2505.22954"><em>Darwin G&ouml;del Machine: Open-Ended Evolution of Self-Improving Agents</em></a>. ICLR 2026.</li>
+            <li>He, Wang, Du, Bai, Cao, Cheng, and Zheng. <a href="https://aclanthology.org/2026.findings-acl.1534.pdf"><em>Learning to Evolve: A Self-Improving Framework for Multi-Agent Systems via Textual Parameter Graph Optimization</em></a>. Findings of ACL 2026.</li>
             <li>Amodei et al. <a href="https://arxiv.org/abs/1606.06565"><em>Concrete Problems in AI Safety</em></a>. 2016.</li>
             <li>Hoffmann et al. <a href="https://arxiv.org/abs/2203.15556"><em>Training Compute-Optimal Large Language Models</em></a>. NeurIPS 2022.</li>
           </ol>
-          <p class="figure-credit">The first three entries follow the citation information provided in Lilian Weng's posts. Direct links to the originals also appear in the source note at the top of this article.</p>
+          <p class="figure-credit">Figures 1, 4–9 are cited via Lilian Weng's reviews from their respective primary papers; Figures 2–3 are from Anthropic's engineering posts.</p>
         </div>
 
         <footer class="post-footer">
-          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
           <nav class="post-back" aria-label="Post navigation">
-            <a href="../index.html">Back to all posts</a>
+            <a href="../index.html">&larr; All posts</a>
           </nav>
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
         </footer>
       </div>
     </article>

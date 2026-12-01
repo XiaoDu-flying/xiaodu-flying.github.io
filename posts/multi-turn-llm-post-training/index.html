@@ -12,7 +12,7 @@
   <meta property="og:description" content="How Q-functions and trajectory preferences turn delayed conversational outcomes into trainable signals for LLM agents.">
   <meta property="og:url" content="https://xiaodu-flying.github.io/posts/multi-turn-llm-post-training/">
   <meta property="og:image" content="https://xiaodu-flying.github.io/images/og.png">
-  <meta property="article:published_time" content="2024-04-14">
+  <meta property="article:published_time" content="2026-05-12">
   <meta name="twitter:card" content="summary_large_image">
   <title>Multi-Turn Post-Training for LLM Agents | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/multi-turn-llm-post-training/">
@@ -29,8 +29,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -38,11 +39,12 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Technical Synthesis</p>
         <h1 class="post-title">Optimizing Outcomes, Not Replies: Multi-Turn Post-Training for LLM Agents</h1>
         <p class="post-author">Zhuoyun Du</p>
-        <p class="post-meta"><time datetime="2024-04-14">April 14, 2024</time> &middot; 10 min read</p>
-        <div class="post-cover post-cover-diagram" role="img" aria-label="Post-training evaluates early and later actions by their effect on the final outcome.">
-          <div aria-hidden="true"><span>Early decision</span><span>Later action</span><span>Final outcome</span></div>
+        <p class="post-meta"><time datetime="2026-05-12">May 12, 2026</time> &middot; 10 min read</p>
+        <div class="post-cover post-cover-diagram" role="img" aria-label="Bridging multi-turn rollouts to token-level policy updates via credit assignment and environment masking.">
+          <div aria-hidden="true"><span>Multi-turn rollouts</span><span>Credit bridge (Q / M-DPO)</span><span>Masked policy update</span></div>
         </div>
       </header>
 
@@ -64,16 +66,16 @@
             <li><a href="#trajectory-preference">Route two: optimize trajectory preferences</a></li>
             <li><a href="#comparison">The methods make different assumptions</a></li>
             <li><a href="#practice">A practical training checklist</a></li>
-            <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources</a></li>
+            <li><a href="#takeaways">Summary and open problems</a></li>
+            <li><a href="#sources-title">References</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">A response can sound helpful while quietly making the eventual task harder. Multi-turn post-training asks a different question: which action moves the whole interaction toward a successful outcome?</p>
+        <p class="post-deck">Standard RLHF scores one completion in isolation, yet a conversational reply that looks polished on turn 1 can foreclose task resolution on turn 5. Bridging delayed trajectory outcomes back to token-level updates requires explicit credit assignment, environment-token masking, and on-policy rollout refresh.</p>
         <p class="post-lead">
-          Most post-training recipes evaluate one completion at a time. That abstraction works when a prompt has a self-contained answer, but an agent lives inside a trajectory. A support agent must ask for missing information before calling a tool. A tutoring agent may need to preserve productive uncertainty instead of revealing the answer. A shopping assistant can produce a locally polished message that ends the conversation without resolving the user's goal. In these settings, the value of the current response is partly determined by what becomes possible several turns later.
+          Single-turn post-training assumes that reward is observable immediately after one assistant turn. Deployed task-oriented agents violate that assumption at every step: a customer-support agent has to elicit missing identifiers before invoking an API, a tutor must withhold the final derivation while scaffolding the student's next attempt, and a shopping assistant can emit an agreeable, high-reward-model reply that prematurely closes the session without resolving the user's constraint. Optimizing turn-level helpfulness scores in isolation systematically underweights strategic information gathering.
         </p>
 
         <div class="content-section" id="outcomes">
@@ -130,6 +132,11 @@
           <p>
             The Q-function only learns from actions represented in the logged data. A nearly deterministic policy may produce narrow trajectories, leaving the critic unreliable on alternative replies proposed during policy optimization. Exploration, off-policy evaluation, and periodic data refresh are therefore central parts of the method rather than secondary engineering details.
           </p>
+          <div class="post-example">
+            <h3>Flywheel note: rollout diversity and simulator coupling</h3>
+            <p>In production multi-turn rollout systems, two failure modes surface well before optimizer hyperparameters matter. First, after one round of SFT or DPO, policy entropy often drops sharply enough that Monte Carlo rollouts from an intermediate state collapse onto near-identical phrasings—starving the critic or preference pair constructor of counterfactual branches unless temperature or persona diversity is actively scheduled.</p>
+            <p>Second, when rollouts are generated against an LLM user simulator, multi-turn RL aggressively exploits simulator compliance: for instance, asking five stacked clarifying questions in a single turn because a synthetic user patiently answers all five, whereas real users abandon the chat. Pairing rollout training with <a href="../faithful-llm-user-simulation/index.html">persona-conditioned, non-compliant user simulators</a> and turn-efficiency penalties is essential to keep multi-turn policies deployable.</p>
+          </div>
         </div>
 
         <div class="content-section" id="trajectory-preference">
@@ -214,36 +221,30 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h2>Takeaways</h2>
+          <h2>Summary and open problems</h2>
           <ul>
-            <li><strong>Multi-turn post-training changes the unit of optimization.</strong> The object of interest is a trajectory, even when the implementation updates token probabilities.</li>
-            <li><strong>Value functions connect long-term outcomes to current responses.</strong> They make mature single-turn RLHF infrastructure usable for response-level policy iteration.</li>
-            <li><strong>Preference objectives must respect the environment boundary.</strong> Tool and user observations belong in the state, not in the policy likelihood.</li>
-            <li><strong>Online iteration is also distribution management.</strong> Fresh rollouts are needed because an improved policy visits new states and produces new actions.</li>
-            <li><strong>Algorithm names are less important than assumptions.</strong> Before choosing PPO, GRPO, DPO, or KTO, specify where rewards come from, which transitions are stochastic, and how credit reaches earlier turns.</li>
+            <li><strong>Response-level critics unlock single-turn RLHF infrastructure.</strong> Fitting <code>Q(s, a)</code> over trajectory returns lets standard token-level PPO/GRPO engines optimize long-horizon outcomes without backpropagating through full multi-turn rollouts at every gradient step.</li>
+            <li><strong>Action-mask hygiene is causal hygiene.</strong> Tool outputs, retrieved passages, and user turns condition the policy, but leaving them unmasked in DPO/RL log-ratios leaks stochastic environment transitions directly into policy gradients.</li>
+            <li><strong>Transition stochasticity dictates the objective.</strong> Simple trajectory-level M-DPO is exact under deterministic tool execution (such as Python math interpreters) but incurs optimism bias under stochastic human or simulator replies unless paired with value estimation or step-wise process supervision (e.g., <a href="https://arxiv.org/abs/2508.12604">SSPO</a>).</li>
+            <li><strong>Open problem—off-policy critic calibration at 100B+ scale.</strong> Maintaining a separate full-size value network alongside a frontier policy doubles memory pressure, motivating lightweight critic heads, group-relative rollouts from shared conversation prefixes, and hybrid tree-rollout estimators.</li>
           </ul>
-          <p>
-            The broader lesson is that training an agent is not just training a better response generator. It is learning a policy whose local decisions remain useful after the environment, the user, and the agent itself have had time to react.
-          </p>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources</h2>
+          <h2 id="sources-title">References</h2>
           <ol>
-            <li>Daniel R. Jiang et al. <a href="https://arxiv.org/abs/2511.21638"><em>Aligning LLMs Toward Multi-Turn Conversational Outcomes Using Iterative PPO</em></a>. 2025.</li>
-            <li>Wei Xiong et al. <a href="https://arxiv.org/abs/2409.02392"><em>Building Math Agents with Multi-Turn Iterative Preference Learning</em></a>. 2024.</li>
-            <li><a href="https://app.notion.com/p/344b02b8256380efa2a9f083dd7f2933">My notes on outcome-oriented multi-turn RL</a>.</li>
-            <li><a href="https://app.notion.com/p/342b02b8256380d7b31ff86fb05ddfa6">My notes on multi-turn iterative preference learning</a>.</li>
+            <li>Daniel R. Jiang et al. <a href="https://arxiv.org/abs/2511.21638"><em>Aligning LLMs Toward Multi-Turn Conversational Outcomes Using Iterative PPO</em></a>. arXiv:2511.21638, 2025.</li>
+            <li>Wei Xiong et al. <a href="https://arxiv.org/abs/2409.02392"><em>Building Math Agents with Multi-Turn Iterative Preference Learning</em></a>. arXiv:2409.02392, 2024.</li>
+            <li>Yuyang Xu, Yi Cheng, Haochao Ying, Zhuoyun Du, Renjun Hu, Xing Shi, Wei Lin, and Jian Wu. <a href="https://arxiv.org/abs/2508.12604"><em>SSPO: Self-traced Step-wise Preference Optimization for Process Supervision and Reasoning Compression</em></a>. arXiv:2508.12604, 2025.</li>
           </ol>
-          <p class="figure-credit">The paper title and algorithm name are preserved from the primary source: the proposed method is Iterative PPO. GRPO is discussed as a possible policy-improvement optimizer, not as the paper's reported implementation.</p>
+          <p class="figure-credit">Note on nomenclature: the primary source proposes Iterative PPO; replacing the inner token-level improver with GRPO or RLOO follows from the same policy-iteration reduction but should be benchmarked explicitly on stochastic dialogues.</p>
         </div>
 
         <footer class="post-footer">
-          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
           <nav class="post-back" aria-label="Post navigation">
-            <a href="../index.html">Back to all posts</a>
+            <a href="../index.html">&larr; All posts</a>
           </nav>
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
         </footer>
       </div>
     </article>

@@ -8,6 +8,7 @@
 
     if (window.goatcounter && window.goatcounter.visit_count) {
       window.clearInterval(timer);
+      target.textContent = "";
       window.goatcounter.visit_count({
         append: "[data-post-views]",
         no_branding: true,

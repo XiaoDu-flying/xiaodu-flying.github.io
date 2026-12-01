@@ -12,7 +12,7 @@
   <meta property="og:description" content="What file-system research agents and multi-turn revision failures reveal about durable state, provenance, and local editing.">
   <meta property="og:url" content="https://xiaodu-flying.github.io/posts/long-horizon-agents-durable-state/">
   <meta property="og:image" content="https://xiaodu-flying.github.io/images/og.png">
-  <meta property="article:published_time" content="2024-06-05">
+  <meta property="article:published_time" content="2026-03-18">
   <meta name="twitter:card" content="summary_large_image">
   <title>Long-Horizon Agents Need Long-Lived State | Zhuoyun Du</title>
   <link rel="canonical" href="https://xiaodu-flying.github.io/posts/long-horizon-agents-durable-state/">
@@ -29,8 +29,9 @@
       <nav class="blog-navigation" aria-label="Primary navigation">
         <a href="../../index.html#about">About</a>
         <a href="../../index.html#publications">Publications</a>
-        <a href="../../index.html#experience">Experience</a>
         <a href="../index.html" aria-current="location">Posts</a>
+        <a href="../../index.html#talks">Talks</a>
+        <a href="../../index.html#experience">Experience</a>
       </nav>
     </div>
   </header>
@@ -38,11 +39,12 @@
   <main id="main" tabindex="-1">
     <article class="post-article">
       <header class="post-header">
+        <p class="post-kicker">Technical Synthesis</p>
         <h1 class="post-title">Long-Horizon Agents Need Long-Lived State, Not Just Long Context</h1>
         <p class="post-author">Zhuoyun Du</p>
-        <p class="post-meta"><time datetime="2024-06-05">June 5, 2024</time> &middot; 10 min read</p>
-        <div class="post-cover post-cover-diagram" role="img" aria-label="An agent records its work in a durable artifact and can resume from it in a later session.">
-          <div aria-hidden="true"><span>Work in progress</span><span>Durable artifact</span><span>Resumed work</span></div>
+        <p class="post-meta"><time datetime="2026-03-18">March 18, 2026</time> &middot; 10 min read</p>
+        <div class="post-cover post-cover-diagram" role="img" aria-label="Moving from transient context buffers to typed file workspaces and scoped patch verification.">
+          <div aria-hidden="true"><span>Transient context</span><span>Typed file workspace</span><span>Scoped patch &amp; checks</span></div>
         </div>
       </header>
 
@@ -68,29 +70,29 @@
                 <li><a href="#design-6-evaluate-trajectories-of-artifacts">6. Evaluate trajectories of artifacts</a></li>
               </ol>
             </li>
-            <li><a href="#takeaways">Takeaways</a></li>
-            <li><a href="#sources-title">Sources</a></li>
+            <li><a href="#takeaways">Summary and open problems</a></li>
+            <li><a href="#sources-title">References</a></li>
           </ol>
         </nav>
       </details>
 
       <div class="post-body" id="introduction">
-        <p class="post-deck">A larger context window lets an agent read more at once. It does not automatically give the agent a durable workspace, a trustworthy evidence trail, or the ability to revise one part without damaging the rest.</p>
+        <p class="post-deck">Million-token context windows let a model read more in one pass, yet deep-research agents still lose 16–27% of previously verified content during multi-turn revisions. Sustaining progress across hours requires addressable external workspaces, fine-grained provenance, and patch-level invariants.</p>
         <p class="post-lead">
-          Long-horizon tasks are often framed as a context-length problem: collect more evidence, keep a longer history, and let the model reason over all of it. But a serious research task is not one enormous prompt. It is a changing body of evidence, plans, drafts, citations, open questions, and edits. The agent must preserve this state across many operations and revisit only the relevant part at each step. More tokens help, but the missing primitive is often a long-lived workspace.
+          Long-horizon agent benchmarks are frequently diagnosed as context-window bottlenecks: retrieve more sources, append a longer trajectory, and let attention sort it out. In practice, multi-hour research and engineering workflows rarely fail because a single forward pass lacked capacity. They fail because plans, raw sources, intermediate claims, open questions, and draft edits are flattened into one append-only transcript—leaving the agent unable to update a single claim without regenerating or corrupting surrounding work.
         </p>
 
         <div class="content-section" id="context-workspace">
           <h2>A context window is not a workspace</h2>
           <p>
-            Context is what the model can attend to during one inference. A workspace is what the system can preserve, organize, inspect, and modify across inferences. The difference becomes decisive once the task exceeds a single generation.
+            An attention window governs how many tokens participate in one forward pass; an external workspace governs how intermediate artifacts are named, indexed, verified, and selectively mutated across passes. Once a task spans dozens of tool calls or multiple user review rounds, conflating those two layers creates predictable failure modes.
           </p>
           <p>
-            Compressing old observations into summaries may free tokens, but compression is lossy and difficult to audit. Important caveats disappear, citations become detached from claims, and the model cannot recover a detail that the summarizer decided was unimportant. Repeatedly placing the entire history in context has the opposite problem: cost grows, relevant evidence becomes harder to locate, and every update asks the model to reinterpret everything.
+            Rolling summarization frees context budget at the cost of silent information loss: caveats vanish, claims detach from citations, and details dropped during early compaction cannot be recovered later. Conversely, re-feeding the entire raw trajectory inflates quadratic attention cost and forces the model to re-parse superseded drafts alongside active constraints on every turn.
           </p>
           <div class="post-note">
-            <h3>Long context answers "how much can I read now?"</h3>
-            <p>Long-lived state answers different questions: What have I established? Where did it come from? What remains unresolved? Which artifact should change next? What must remain unchanged?</p>
+            <h3>Read bandwidth versus state mutation</h3>
+            <p>Long context answers <em>“how much evidence fits in working memory right now?”</em> Durable workspaces answer operational questions: Which claims are verified? Which raw file backs each citation? Which open questions remain? And how do we patch Section 3 without touching Section 2?</p>
           </div>
         </div>
 
@@ -183,7 +185,7 @@
             The tested agents usually incorporated the requested feedback, yet they also regressed on 16-27% of content that had previously been covered. A local request could delete an unrelated argument, weaken a citation, or undo an earlier improvement. Prompting the agent to plan edits and assigning a dedicated reviser helped but did not eliminate the problem.
           </p>
           <p>
-            This is not simply a writing failure. It is a state-management failure. If the only representation of the document is a large sequence that the model regenerates, every revision risks becoming an uncontrolled global rewrite. Reliable revision requires a stronger contract:
+            The root cause is architectural: when the only representation of a deliverable is a monolithic token sequence regenerated end to end, every local edit becomes an unconstrained global rewrite. Preventing collateral regression requires software-style edit semantics:
           </p>
           <ul>
             <li>identify the exact region affected by feedback;</li>
@@ -233,37 +235,30 @@
         </div>
 
         <div class="content-section" id="takeaways">
-          <h2>Takeaways</h2>
+          <h2>Summary and open problems</h2>
           <ul>
-            <li><strong>Context and state are different resources.</strong> Context supports immediate attention; state supports cumulative work.</li>
-            <li><strong>Artifacts turn computation into progress.</strong> More test-time work is valuable when it leaves behind a better evidence base, not only a longer hidden trace.</li>
-            <li><strong>Provenance is part of memory.</strong> Remembering a claim without remembering why it is trusted is insufficient for research.</li>
-            <li><strong>Revision requires invariance.</strong> A reliable agent must preserve correct, unrelated content while applying local feedback.</li>
-            <li><strong>Agent architecture is workflow design.</strong> Roles, tools, and permissions should reflect the different phases through which state becomes a deliverable.</li>
+            <li><strong>Test-time compute scales better when materialized as state.</strong> Spending extra search rounds to enrich an indexed, source-linked file workspace compounds across sessions in ways an ephemeral scratchpad cannot.</li>
+            <li><strong>Role boundaries prevent confirmation bias.</strong> Stripping live web tools from the synthesis stage (as in FS-Researcher, where merging roles drops RACE from 52.76 to 42.41) forces writing to respect collected evidence rather than cherry-picking on the fly.</li>
+            <li><strong>Multi-turn revision requires patch semantics and invariant checks.</strong> Regenerating full documents on local feedback causes 16–27% content regression unless edits are scoped as bounded diffs with automated citation/coverage checks.</li>
+            <li><strong>Open problem—co-optimizing memory retrieval and downstream utilization.</strong> External workspaces and memory layers such as <a href="https://arxiv.org/abs/2504.19413">Mem0</a> decouple storage from inference, but retrieval policies and reasoning policies are often tuned separately; jointly training agents to write, retrieve, and consume external memory via collaborative RL (as we explore in <em>MemCoRL</em>, ACL 2026) is a promising next step.</li>
           </ul>
-          <p>
-            Long-horizon agents will certainly benefit from larger models and longer contexts. But the systems that remain reliable across hours, sessions, and revisions will also need something more ordinary and more fundamental: a durable place to put their work.
-          </p>
         </div>
 
         <div class="content-section post-sources" aria-labelledby="sources-title">
-          <h2 id="sources-title">Sources</h2>
+          <h2 id="sources-title">References</h2>
           <ol>
-            <li>Chiwei Zhu et al. <a href="https://arxiv.org/abs/2602.01566"><em>FS-Researcher: Test-Time Scaling for Long-Horizon Research Tasks with File-System-Based Agents</em></a>. 2026.</li>
-            <li>Bingsen Chen et al. <a href="https://arxiv.org/abs/2601.13217"><em>Beyond Single-shot Writing: Deep Research Agents are Unreliable at Multi-turn Report Revision</em></a>. 2026.</li>
-            <li>Prateek Chhikara et al. <a href="https://arxiv.org/abs/2504.19413"><em>Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory</em></a>. 2025.</li>
-            <li><a href="https://app.notion.com/p/301b02b8256381d098efd55bd4d19cb8">My notes on FS-Researcher</a>.</li>
-            <li><a href="https://app.notion.com/p/301b02b82563817f806dde871675ff50">My notes on multi-turn report revision</a>.</li>
+            <li>Chiwei Zhu et al. <a href="https://arxiv.org/abs/2602.01566"><em>FS-Researcher: Test-Time Scaling for Long-Horizon Research Tasks with File-System-Based Agents</em></a>. arXiv:2602.01566, 2026.</li>
+            <li>Bingsen Chen et al. <a href="https://arxiv.org/abs/2601.13217"><em>Beyond Single-shot Writing: Deep Research Agents are Unreliable at Multi-turn Report Revision</em></a>. arXiv:2601.13217, 2026.</li>
+            <li>Prateek Chhikara et al. <a href="https://arxiv.org/abs/2504.19413"><em>Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory</em></a>. arXiv:2504.19413, 2025.</li>
+            <li>Yuewen Liu, Peng Xu, Zhuoyun Du, Muxi Diao, Anyi Zhang, Yang Li, and Yutong Zhang. <em>MemCoRL: Alternating Co-Optimization of Memory Retrieval and Utilization via Collaborative Reinforcement Learning</em>. ACL 2026.</li>
           </ol>
-          <p class="figure-credit">This article synthesizes the two papers around a shared systems question: how an agent can preserve and improve work across a long sequence of actions.</p>
         </div>
 
         <footer class="post-footer">
-          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
-
           <nav class="post-back" aria-label="Post navigation">
-            <a href="../index.html">Back to all posts</a>
+            <a href="../index.html">&larr; All posts</a>
           </nav>
+          <p class="post-view-count">Read <span data-post-views aria-live="polite">...</span> times</p>
         </footer>
       </div>
     </article>
