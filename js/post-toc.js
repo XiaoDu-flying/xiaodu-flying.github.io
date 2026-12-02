@@ -2,7 +2,7 @@
   const contents = document.querySelector(".post-toc");
   if (!contents) return;
 
-  const compactLayout = window.matchMedia("(max-width: 72rem)");
+  const compactLayout = window.matchMedia("(max-width: 79.9375rem)");
   const sectionLinks = Array.from(contents.querySelectorAll('a[href^="#"]'))
     .map((link) => ({ link, section: document.getElementById(link.hash.slice(1)) }))
     .filter(({ section }) => section);
